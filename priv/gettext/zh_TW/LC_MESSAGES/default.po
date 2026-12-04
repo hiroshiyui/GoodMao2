@@ -3557,12 +3557,12 @@ msgstr "此期間的紀錄超過 %{max} 筆，請選擇較短的期間。"
 #: lib/goodmao2_web/live/user_live/two_factor_settings.ex
 #, elixir-autogen, elixir-format
 msgid "Authenticator app turned on. You have been signed out everywhere else."
-msgstr "已啟用驗證器 App。其他裝置上的工作階段已全部登出。"
+msgstr "已啟用驗證器 App。你在其他裝置與瀏覽器上的登入都已登出。"
 
 #: lib/goodmao2_web/live/user_live/two_factor_settings.ex
 #, elixir-autogen, elixir-format
 msgid "Security key added. You have been signed out everywhere else."
-msgstr "已新增安全金鑰。其他裝置上的工作階段已全部登出。"
+msgstr "已新增安全金鑰。你在其他裝置與瀏覽器上的登入都已登出。"
 
 #: lib/goodmao2_web/live/pet_live/access.ex
 #, elixir-autogen, elixir-format

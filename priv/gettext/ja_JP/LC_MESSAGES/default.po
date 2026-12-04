@@ -3557,14 +3557,14 @@ msgstr "この期間の記録は %{max} 件を超えています。もっと短�
 #: lib/goodmao2_web/live/user_live/two_factor_settings.ex
 #, elixir-autogen, elixir-format
 msgid "Authenticator app turned on. You have been signed out everywhere else."
-msgstr "認証アプリを有効にしました。ほかの端末ではすべてログアウトしました。"
+msgstr "認証アプリを有効にしました。ほかの端末やブラウザではすべてログアウトしました。"
 
 #: lib/goodmao2_web/live/user_live/two_factor_settings.ex
 #, elixir-autogen, elixir-format
 msgid "Security key added. You have been signed out everywhere else."
-msgstr "セキュリティキーを追加しました。ほかの端末ではすべてログアウトしました。"
+msgstr "セキュリティキーを追加しました。ほかの端末やブラウザではすべてログアウトしました。"
 
 #: lib/goodmao2_web/live/pet_live/access.ex
 #, elixir-autogen, elixir-format
 msgid "Your own access to this pet ends on %{date}, so any access you give must end by then too."
-msgstr "このペットへのあなたのアクセスは %{date} に終了するため、あなたが付与するアクセスもその日までに終了する必要があります。"
+msgstr "このペットへのご自身のアクセスは %{date} に終了するため、付与するアクセスもその日までに終了するよう設定してください。"
