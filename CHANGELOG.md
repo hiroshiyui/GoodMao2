@@ -8,9 +8,20 @@ skill).
 
 ## [Unreleased]
 
-### Security
+## [1.7.4] - 2026-12-04
 
-Fixes from the 2026-12-04 project-wide security audit.
+Security patch release: the fixes from the 2026-12-04 project-wide security audit (three Major
+findings, among them plaintext passwords reaching the error log), plus dependency updates. No
+migration and no configuration change.
+
+**Upgrade notes.**
+
+- **The Rust toolchain pin moves from 1.100.0 to 1.100.1** (`rust-toolchain.toml`). `rustup`
+  installs it on the build host at the first `mix compile`; nothing else to do.
+- Behaviour that tightens for users: an owner whose access expires can no longer grant access
+  outlasting it, and turning on a first second factor signs the account out everywhere else.
+
+### Security
 
 - **Passwords no longer reach the error log when a security page outlives its sudo window.**
   Submitting the email, password or two-factor forms more than 20 minutes after signing in
@@ -27,16 +38,10 @@ Fixes from the 2026-12-04 project-wide security audit.
 - **The magic-link form no longer stores what an anonymous caller types.** Its per-address
   limiter kept the raw address as its key for an hour, with no length bound; it now keys on a
   SHA-256, and an address longer than any account's is dropped before the limiter and the job.
-- A log entry's text fields refuse a list, which was joined past the 200-character cap.
-- A malformed magic-link token is an invalid link, not a server error.
-- Granting and revoking re-check `:manage` after taking the pet's owner lock, so an owner
-  revoked by a concurrent call cannot still complete one.
-- Creating, editing or resuming a medication schedule no longer adds dose slots to a pet whose
-  care has ended.
-- Share and revoke-share events sent to the reports list page are ignored instead of crashing it.
 - **A time-boxed owner can no longer outlast their time box.** They could re-grant themselves
   permanently (and then remove the owner who time-boxed them) or make another account a
-  permanent owner. A granter whose access expires can now only grant access that ends by then.
+  permanent owner. A granter whose access expires can now only grant access that ends by then,
+  and the refusal names that date.
 - **Turning on a first second factor signs out the account's other sessions**, which signed in
   without it; the browser doing the enrolling stays signed in.
 - **Web Push re-checks access when it sends.** A push queued or retried after the recipient lost
@@ -44,6 +49,16 @@ Fixes from the 2026-12-04 project-wide security audit.
   message's two users stopped sharing a pet) is no longer sent.
 - **LiveView socket messages are capped at 1 MB** (was 10 MB per frame and 8 MB per fragmented
   message); nothing legitimate comes near it.
+- Granting and revoking re-check `:manage` after taking the pet's owner lock, so an owner
+  revoked by a concurrent call cannot still complete one.
+- A log entry's text fields refuse a list, which was joined past the 200-character cap.
+- A malformed magic-link token is an invalid link, not a server error.
+
+### Fixed
+
+- Creating, editing or resuming a medication schedule no longer adds dose slots to a pet whose
+  care has ended.
+- Share and revoke-share events sent to the reports list page are ignored instead of crashing it.
 
 ### Changed
 
