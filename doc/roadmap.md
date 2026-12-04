@@ -11,8 +11,8 @@ file tracks what's done, what's open, and what was ruled out. Implementation det
 entries here stay short.
 
 **Where things stand:** [v1.0.0](#milestone-v100) shipped on 2026-07-23 and is live at
-[goodmao.tw](https://goodmao.tw). The latest release is **v1.7.3** (2026-11-25), and main carries
-the 2026-12-04 security audit's fixes, not yet released. The
+[goodmao.tw](https://goodmao.tw). The latest release is **v1.7.4** (2026-12-04), and main carries
+nothing unreleased. The
 [releases since v1.0.0](#releases-since-v100) were mostly hardening: project-wide reviews, a
 security audit, browser-driven tests, a runtime upgrade, the Baudrate comparison, and a run of
 advisory patches. The open work is in two lists:
@@ -208,6 +208,7 @@ The [changelog](../CHANGELOG.md) has the detail.
 | 1.7.1 | 11-22 | Advisory patches found by `hex.audit` only: LiveView 1.2.15 (`on_mount` hooks skipped on a join without `"url"`), Phoenix 1.8.17 (two HIGH denial-of-service bugs), Plug 1.20.4, and idna 8.0.0 via Swoosh 1.30.0. Bandit 1.15.0, daisyUI 5.8.2. |
 | 1.7.2 | 11-22 | Security headers on the responses no pipeline hardened, found on the live site: unmatched-path 404s and `/health` carried only HSTS, and media redirects and 404s allowed same-origin framing. One endpoint plug, `Plugs.BaselineSecurityHeaders`, fixes both.
 | 1.7.3 | 11-25 | Advisory patches: db_connection 2.10.3 (HIGH, found by `hex.audit` only) and Erlang/OTP 29.1.3. Also bcrypt_elixir 4.0.0 (drops comeonin) and postgrex 0.23.0. |
+| 1.7.4 | 12-04 | Security audit: passwords no longer reach the error log when a sudo window lapses; no permanent Finch pool per push hostname; the magic-link limiter keys on a digest; a time-boxed owner cannot outlast its term; a first second factor signs out other sessions; pushes re-check access when sent; 1 MB socket frames. ecto_sql 3.15, Rust 1.100.1, rustler crate 0.39, daisyUI 5.8.3. |
 
 > **What the reviews taught, as classes of bug.** These come from the 2026-08-03 review (1.2.1),
 > the 2026-09-18 audit (1.3.0), the 2026-09-28 Baudrate comparison and the 2026-11-03 review.
