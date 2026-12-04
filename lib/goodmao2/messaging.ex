@@ -353,7 +353,8 @@ defmodule Goodmao2.Messaging do
 
   The `MessagePushWorker` entry point: renders a sender-only payload (deep-linking to the
   thread; the body never leaves the server) and sends to the recipient's live subscriptions. No-op if the message is
-  gone/soft-deleted or the recipient has no subscriptions.
+  gone/soft-deleted, the recipient has no subscriptions, or the two no longer share a pet
+  (`can_message?/2`, re-checked at send time like every send).
   """
   def dispatch_message_push(message_id) do
     case Repo.get(Message, message_id) do

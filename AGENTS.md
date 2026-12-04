@@ -24,7 +24,8 @@ reminders), `Media` (ffmpeg-purified LifeLog photos/videos + avatars, id-keyed s
   capability at the context boundary, not only in the LiveView. There is **no admin
   backdoor** to pet data. Keep the **≥1-owner invariant** — and count only a *permanent*
   (non-expiring) owner as the one left behind, or a time-boxed co-owner lets the pet go ownerless
-  the day it lapses.
+  the day it lapses. For a time box to bound anything, a **time-boxed granter cannot grant beyond
+  its own term** (`{:error, :beyond_granter_term}`) — not even to itself.
   Two ways a check made at mount goes stale, both of which leaked before:
   - **A PubSub subscription outlives its grant.** Revoking, expiring, or demoting a grant (or
     hiding the history) disconnects nothing, so never render a broadcast payload — re-read it
@@ -60,6 +61,14 @@ reminders), `Media` (ffmpeg-purified LifeLog photos/videos + avatars, id-keyed s
   (`can_remove_second_factor?/2`). Security-key
   credentials are **hard-deleted** — the one deliberate exception to the soft-delete rule
   (a revoked credential must never authenticate again).
+- **A LiveView must not crash on an expected condition.** Its crash report logs the client
+  message it was handling — the submitted form, passwords and health notes included. Gate a
+  sudo-only event with `{:require_sudo_mode, events}` (never `true = Accounts.sudo_mode?(user)`);
+  `Goodmao2Web.CrashReportRedaction` is the backstop for what still crashes, not a licence.
+- **Anything delivered later re-checks access when it is delivered.** A job (fan-out, Web Push,
+  reminder) runs after a queue or a retry, by which time the grant may be gone, the entry
+  deleted or made private, or the history hidden: re-read that state in the job, never trust
+  what was true when it was enqueued.
 - **End-of-care is a lifecycle status transition, not a deletion** — the record and
   timeline are preserved.
 - **Accessibility-first:** every meaningful element carries a stable, semantic

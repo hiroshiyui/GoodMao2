@@ -189,7 +189,10 @@ defmodule Goodmao2.Notifications do
 
   The `PushDispatchWorker` entry point: loads the (live) notification and the recipient's
   live subscriptions, renders the payload once, and sends to each. No-op if the notification
-  is gone or the user has no subscriptions.
+  is gone, the user has no subscriptions, or — for a notification about a pet — the recipient
+  may no longer see it: access revoked or expired, the entry deleted or made private, the
+  history hidden, or (for `medication_due`) write access lost. `access_revoked` and
+  announcements are always sent.
   """
   def dispatch_web_push(notification_id) do
     # "Live" means non-deleted: the job is queued separately from the row, so a user who
