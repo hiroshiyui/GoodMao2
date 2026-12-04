@@ -74,14 +74,19 @@ defmodule Goodmao2Web.PetLive.Access do
         {:noreply, put_flash(socket, :error, gettext("You are not allowed to manage sharing."))}
 
       {:error, :beyond_granter_term} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext(
-             "Your own access to this pet ends on a set date, so any access you give must end by then too."
-           )
-         )}
+        # Name the date (WCAG 3.3.3): "by then" alone leaves the granter to go and find it.
+        term = Pets.effective_access(socket.assigns.pet, user)
+
+        message =
+          if term && term.expires_at,
+            do:
+              gettext(
+                "Your own access to this pet ends on %{date}, so any access you give must end by then too.",
+                date: format_datetime(term.expires_at)
+              ),
+            else: gettext("You are not allowed to manage sharing.")
+
+        {:noreply, put_flash(socket, :error, message)}
 
       {:error, %Ecto.Changeset{}} ->
         {:noreply,

@@ -3566,5 +3566,5 @@ msgstr "已新增安全金鑰。其他裝置上的工作階段已全部登出。
 
 #: lib/goodmao2_web/live/pet_live/access.ex
 #, elixir-autogen, elixir-format
-msgid "Your own access to this pet ends on a set date, so any access you give must end by then too."
-msgstr "你對這隻寵物的存取權有到期日，因此你授予的任何存取權也必須在那之前到期。"
+msgid "Your own access to this pet ends on %{date}, so any access you give must end by then too."
+msgstr "你對這隻寵物的存取權將於 %{date} 到期，因此你授予的任何存取權也必須在那之前到期。"

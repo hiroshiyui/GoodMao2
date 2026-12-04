@@ -3566,5 +3566,5 @@ msgstr "セキュリティキーを追加しました。ほかの端末ではす
 
 #: lib/goodmao2_web/live/pet_live/access.ex
 #, elixir-autogen, elixir-format
-msgid "Your own access to this pet ends on a set date, so any access you give must end by then too."
-msgstr "このペットへのあなたのアクセスには期限があるため、あなたが付与するアクセスもその日までに終了する必要があります。"
+msgid "Your own access to this pet ends on %{date}, so any access you give must end by then too."
+msgstr "このペットへのあなたのアクセスは %{date} に終了するため、あなたが付与するアクセスもその日までに終了する必要があります。"

@@ -1211,6 +1211,8 @@ defmodule Goodmao2Web.PetLiveTest do
         |> render_submit()
 
       assert html =~ "any access you give must end by then too"
+      # The date itself, in the viewer's zone, so they need not look it up.
+      assert html =~ Goodmao2Web.Helpers.format_datetime(term)
       assert Goodmao2.Pets.effective_access(pet, user).expires_at == term
     end
   end
