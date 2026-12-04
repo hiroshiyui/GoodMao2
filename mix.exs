@@ -103,7 +103,9 @@ defmodule Goodmao2.MixProject do
       {:cbor, "~> 1.0"},
       {:eqrcode, "~> 0.2"},
       # Rust NIFs (native/goodmao2_native), toolchain pinned by rust-toolchain.toml.
-      # Keep this in lockstep with the `rustler` crate version in the Cargo.toml.
+      # Checked together with the `rustler` crate in the Cargo.toml (same project). The numbers
+      # may differ: crate 0.39 shipped without a Hex 0.39, the Elixir side being unchanged
+      # (rusterlium/rustler#773).
       {:rustler, "~> 0.38"},
       {:dns_cluster, "~> 0.3.0"},
       {:bandit, "~> 1.5"},

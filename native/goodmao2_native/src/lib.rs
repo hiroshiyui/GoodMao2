@@ -4,7 +4,7 @@
 // Elixir <-> Rust boundary all work end to end. Replace it with real NIFs later.
 //
 // Rules of thumb for anything added here:
-//   * Each `#[rustler::nif]` is a thin wrapper over a plain Rust function that holds the
+//   * Each `#[rustler::nif]` (marked `#[cfg(not(test))]`, see below) is a thin wrapper over a plain Rust function that holds the
 //     logic. `cargo test` exercises the plain function directly -- a NIF itself only runs
 //     inside a loaded BEAM -- and CI runs it along with `cargo clippy -D warnings`.
 //   * A NIF must return quickly (< ~1 ms). For longer work, use a dirty scheduler
@@ -22,12 +22,18 @@ fn checked_add(a: i64, b: i64) -> Option<i64> {
 
 // An out-of-range sum becomes a `BadArg` error term (an `ArgumentError` in Elixir) instead of
 // a panic across the NIF boundary.
+//
+// The NIF wrappers and `init!` are left out of `cargo test`: since rustler 0.39 the crate links
+// the `enif_*` functions directly on Linux, which a cdylib may leave for the BEAM to supply at
+// load time but a test executable cannot. The tests cover the plain functions, as above.
+#[cfg(not(test))]
 #[rustler::nif]
 fn add(a: i64, b: i64) -> rustler::NifResult<i64> {
     checked_add(a, b).ok_or(rustler::Error::BadArg)
 }
 
 // Auto-registers every `#[rustler::nif]` in this crate against the Elixir module below.
+#[cfg(not(test))]
 rustler::init!("Elixir.Goodmao2.Native");
 
 #[cfg(test)]

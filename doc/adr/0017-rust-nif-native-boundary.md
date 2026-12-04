@@ -41,7 +41,9 @@ scaffolding for future CPU-bound work. Ship it now with only a placeholder `add/
 - **Rustler + a pinned toolchain.** The `{:rustler, "~> 0.38"}` dep builds the crate during
   `mix compile`; `rust-toolchain.toml` pins the Rust channel (the one place its version is
   stated) so `rustup` auto-installs the exact version on a build host. The `rustler` **crate** version
-  in `Cargo.toml` is kept in lockstep with the `:rustler` **Hex** dep.
+  in `Cargo.toml` is checked together with the `:rustler` **Hex** dep. (Amended 2026-12: the
+  two numbers need not match — crate 0.39 shipped with no Hex 0.39, the Elixir side being
+  unchanged, rusterlium/rustler#773.)
 
 - **Proven, minimal surface.** `Goodmao2.Native.add/2` is deliberate placeholder
   scaffolding: it proves the toolchain, the build wiring, and the boundary work end to end,
@@ -65,8 +67,9 @@ scaffolding for future CPU-bound work. Ship it now with only a placeholder `add/
   auto-installs the pinned channel, but CI images, Dockerfiles, and future Ansible
   provisioning must have `rustup` available. This is the main hard-to-reverse cost of the
   decision and the reason it is recorded.
-- **A version to keep in lockstep.** The `:rustler` Hex dep and the `rustler` crate version
-  must move together; the `check-updates` skill tracks this.
+- **A version pair to check together.** The `:rustler` Hex dep and the `rustler` crate come
+  from one project and are reviewed as a pair, though either may release alone; the
+  `check-updates` skill tracks this.
 - **Carrying scaffolding has a small ongoing cost** — a compile step and a dependency for
   code that does nothing in production yet. Accepted deliberately: proving the boundary
   cheaply now is worth more than the idle weight.

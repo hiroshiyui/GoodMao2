@@ -10,9 +10,10 @@ license = "AGPL-3.0-or-later"
 name = "goodmao2_native"
 crate-type = ["cdylib"]
 
-# Keep in lockstep with the Elixir `:rustler` dep version in mix.exs.
+# `rustler` is checked together with the Elixir `:rustler` dep in mix.exs. The numbers may
+# differ: 0.39 shipped crate-only, the Elixir side being unchanged (rusterlium/rustler#773).
 [dependencies]
-rustler = "0.38"
+rustler = "0.39"
 
 # NIFs must never block the BEAM scheduler for long; release-optimize even in dev builds.
 [profile.dev]

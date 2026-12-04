@@ -11,8 +11,8 @@ updates:
     groups:
       hex:
         patterns: ["*"]
-    # `:rustler` must move in lockstep with the `rustler` crate (ADR-0017); a one-sided
-    # bump can break the NIF glue, so it is bumped by hand as a pair (check-updates skill).
+    # `:rustler` is checked by hand together with the `rustler` crate (ADR-0017, check-updates
+    # skill): the two come from one project, and a Hex bump must be weighed against the crate.
     ignore:
       - dependency-name: rustler
 

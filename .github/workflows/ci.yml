@@ -90,9 +90,8 @@ jobs:
       #
       # Keyed on the crate's own inputs, not mix.lock: those are what determine the binary,
       # and mix.lock changing is neither necessary nor sufficient for it to be stale.
-      # `mix.lock` is in the key too because the `rustler` crate and the `:rustler` dep must
-      # stay in lockstep (see CLAUDE.md) -- a bump to one must not reuse a binary built
-      # against the other. Caching `target/` as well keeps a miss to seconds rather than a
+      # `mix.lock` is in the key too because the `:rustler` dep drives the crate's build (see
+      # CLAUDE.md) -- a bump to it must not reuse a binary built under the old one. Caching `target/` as well keeps a miss to seconds rather than a
       # cold Rust build.
       - name: Cache the compiled Rust NIF
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

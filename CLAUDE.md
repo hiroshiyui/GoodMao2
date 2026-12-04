@@ -68,7 +68,7 @@ before running tests.
 toolchain via **`assets/package.json` — a version manifest that is never installed**.
 Moving esbuild/Tailwind (`config/config.exs`) or re-vendoring daisyUI means updating that
 manifest too; `Goodmao2.AssetVersionsTest` fails on drift, which is also what keeps a
-Dependabot PR red until the real pin moves. `rustler` is ignored (bumped by hand as a pair).
+Dependabot PR red until the real pin moves. `rustler` is ignored (checked by hand alongside the crate).
 
 **`priv/gettext/errors.pot` is maintained by hand.** `mix gettext.extract` only sees
 `gettext()` calls, so it cannot find a changeset's `message:` option or an `add_error/3`
@@ -84,7 +84,10 @@ toolchain is pinned by `rust-toolchain.toml`, so a build host needs that Rust ve
 auto-installs it). Currently only a placeholder `add/2` — proven scaffolding for future
 CPU-bound work. Each `#[rustler::nif]` is a thin wrapper over a plain function that the crate's
 own `cargo test` covers; CI's `static` job runs that and `cargo clippy -D warnings`. `Cargo.lock` is committed; the built `priv/native/*.so` and `native/*/target/`
-are git-ignored. Keep the `rustler` crate version in lockstep with the `:rustler` dep in `mix.exs`.
+are git-ignored. Check the `rustler` crate and the `:rustler` dep in `mix.exs` together, but their
+numbers need not match: crate 0.39 shipped with no Hex 0.39, the Elixir side being unchanged
+(rusterlium/rustler#773). Since 0.39 the crate links `enif_*` directly on Linux, so a NIF wrapper
+and `rustler::init!` are `#[cfg(not(test))]` — a `cargo test` executable cannot resolve them.
 
 Postgres: dev and test both use a **`goodmao2`** role (password `goodmao2`) needing
 `CREATEDB` — see `config/dev.exs` / `config/test.exs`. Demo logins after seeding:

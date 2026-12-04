@@ -11,7 +11,7 @@ Rust crates.
 Dependabot (`.github/dependabot.yml`) watches all of these weekly — including the Rust
 toolchain and, through the install-less version manifest `assets/package.json`, the
 frontend toolchain — **except `rustler`**, which it ignores because the Hex dep and the crate
-must bump as a pair. This skill is the manual complement: the `rustler` pair, the Erlang/Elixir
+must be weighed together. This skill is the manual complement: the `rustler` pair, the Erlang/Elixir
 versions in `.tool-versions`, and anything Dependabot's PRs left half-done. Whenever you move
 esbuild/Tailwind/daisyUI, update `assets/package.json` too (`Goodmao2.AssetVersionsTest`
 enforces it).
@@ -86,9 +86,11 @@ cargo outdated                  # if cargo-outdated is installed: Current vs Lat
 cargo audit                     # RustSec advisories (install: cargo install cargo-audit) — ALWAYS run
 ```
 
-- **`rustler` lockstep**: the `rustler` crate version in `Cargo.toml` MUST match the Elixir
-  `:rustler` dep in `mix.exs` (they release together). Flag any drift as a **required paired
-  bump** — bumping one without the other can break the NIF glue.
+- **`rustler` pair**: check the `rustler` crate in `Cargo.toml` and the Elixir `:rustler` dep in
+  `mix.exs` together. Their numbers need not match — crate 0.39 shipped with no Hex 0.39 because
+  the Elixir side was unchanged (rusterlium/rustler#773). Flag a new release on either side; a
+  crate-only release is a `Cargo.toml` bump, a Hex release needs its changelog checked against
+  the crate.
 - Treat **`cargo audit` output as top priority**, exactly like `mix hex.audit`.
 - **Toolchain**: compare the `channel` in `rust-toolchain.toml` against the latest stable Rust
   release; a bump changes the compiler for every build host, so verify the crate still builds
@@ -103,7 +105,7 @@ Present a single consolidated list grouped by **risk**, not by ecosystem:
 | Priority | Criteria |
 |----------|----------|
 | **Security** | Anything from `mix hex.audit` or `cargo audit`, or a bump that patches a known advisory, or an outdated dep on the auth / crypto / input-handling boundary |
-| **Framework (needs care)** | Major/minor bumps of Phoenix, LiveView, Ecto, Bandit, Req, Tailwind/daisyUI, the `rustler` lockstep pair (Elixir dep + Rust crate together), or any `Update not possible` requiring a `mix.exs` constraint edit — each needs its changelog read and the full test suite run |
+| **Framework (needs care)** | Major/minor bumps of Phoenix, LiveView, Ecto, Bandit, Req, Tailwind/daisyUI, the `rustler` pair (Elixir dep and/or Rust crate), or any `Update not possible` requiring a `mix.exs` constraint edit — each needs its changelog read and the full test suite run |
 | **Routine** | Patch/minor bumps of everything else where the constraint already allows it |
 
 For each entry give: **current → latest**, the ecosystem, whether a constraint edit is
@@ -118,7 +120,7 @@ required, and a one-line risk note. State explicitly which ecosystems were clean
 3. For frontend: edit the `config/config.exs` version (esbuild/tailwind) or re-vendor
    daisyUI, then `mix assets.build`.
 4. For Rust: `cd native/goodmao2_native && cargo update` (or edit `Cargo.toml`); bump the
-   `rustler` crate **and** the `:rustler` mix dep together; `mix compile` to rebuild the NIF.
+   `rustler` crate and/or the `:rustler` mix dep (checked together); `mix compile` to rebuild the NIF.
 5. **Run the gate after every batch** and stop on any failure: `mix precommit`.
 6. For a Tailwind/daisyUI bump, also visually verify the light/dark themes. Commit by
    ecosystem/topic.
