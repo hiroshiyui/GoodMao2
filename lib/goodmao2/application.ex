@@ -7,6 +7,9 @@ defmodule Goodmao2.Application do
 
   @impl true
   def start(_type, _args) do
+    # Before anything can crash: a LiveView's crash report must not log the submitted form.
+    Goodmao2Web.CrashReportRedaction.install()
+
     children = [
       Goodmao2Web.Telemetry,
       Goodmao2.Repo,

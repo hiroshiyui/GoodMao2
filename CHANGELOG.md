@@ -8,6 +8,50 @@ skill).
 
 ## [Unreleased]
 
+### Security
+
+Fixes from the 2026-12-04 project-wide security audit.
+
+- **Passwords no longer reach the error log when a security page outlives its sudo window.**
+  Submitting the email, password or two-factor forms more than 20 minutes after signing in
+  crashed the page on purpose, and the crash report logged the submitted form — current and new
+  password included — at `:error`, which production keeps. The window is now checked before the
+  event runs (`{:require_sudo_mode, events}`) and a lapsed one sends the user to re-authenticate;
+  the password controller redirects instead of raising. As a second line,
+  `Goodmao2Web.CrashReportRedaction` strips the submitted values and the failing call's
+  arguments from any LiveView crash report caused by a client event.
+- **Web Push no longer starts a permanent connection pool per endpoint hostname.** Pinning the
+  resolved IP made Req start a new, never-stopped Finch instance — with a new atom — for each
+  distinct hostname, and a user could register endpoints under a wildcard domain to exhaust the
+  node. Each push now opens and closes its own connection (`WebPush.PinnedAdapter`).
+- **The magic-link form no longer stores what an anonymous caller types.** Its per-address
+  limiter kept the raw address as its key for an hour, with no length bound; it now keys on a
+  SHA-256, and an address longer than any account's is dropped before the limiter and the job.
+- A log entry's text fields refuse a list, which was joined past the 200-character cap.
+- A malformed magic-link token is an invalid link, not a server error.
+- Granting and revoking re-check `:manage` after taking the pet's owner lock, so an owner
+  revoked by a concurrent call cannot still complete one.
+- Creating, editing or resuming a medication schedule no longer adds dose slots to a pet whose
+  care has ended.
+- Share and revoke-share events sent to the reports list page are ignored instead of crashing it.
+- **A time-boxed owner can no longer outlast their time box.** They could re-grant themselves
+  permanently (and then remove the owner who time-boxed them) or make another account a
+  permanent owner. A granter whose access expires can now only grant access that ends by then.
+- **Turning on a first second factor signs out the account's other sessions**, which signed in
+  without it; the browser doing the enrolling stays signed in.
+- **Web Push re-checks access when it sends.** A push queued or retried after the recipient lost
+  access to the pet (or the entry was deleted, made private, or its history hidden, or a
+  message's two users stopped sharing a pet) is no longer sent.
+- **LiveView socket messages are capped at 1 MB** (was 10 MB per frame and 8 MB per fragmented
+  message); nothing legitimate comes near it.
+
+### Changed
+
+- Dependencies: ecto_sql 3.15.0, wax_ 0.7.1, gettext 1.1.0, lazy_html 0.1.16, daisyUI 5.8.3,
+  Rust 1.100.1, and the `rustler` crate 0.39 (crate-only: hex.pm's `:rustler` stays at 0.38,
+  the Elixir side being unchanged). Since rustler 0.39 the NIF wrappers are left out of
+  `cargo test`, which cannot link the BEAM's `enif_*` functions.
+
 ## [1.7.3] - 2026-11-25
 
 Dependency patch release for a HIGH `db_connection` advisory and an Erlang/OTP patch carrying

@@ -231,7 +231,10 @@ defmodule Goodmao2.Logs.LogEntry do
         case blank_to_nil(data[key]) do
           nil -> {acc, errs}
           val when is_binary(val) -> {Map.put(acc, key, String.slice(val, 0, 200)), errs}
-          val -> {Map.put(acc, key, to_string(val)), errs}
+          val when is_number(val) -> {Map.put(acc, key, to_string(val)), errs}
+          # A list (`food_type[]=…`) or map is no text field's value: `to_string/1` would join
+          # a list of any length past the 200-character cap above.
+          _val -> {acc, [{key, "is invalid"} | errs]}
         end
       end)
 

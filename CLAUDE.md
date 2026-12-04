@@ -138,7 +138,10 @@ each described below; the web layer is thin LiveViews that call them.
   - Creating a pet inserts the creator's `owner` grant in the **same transaction**; the
     **≥1-owner invariant** is enforced on revoke, demote and time-box (`{:error, :last_owner}`),
     and only a **permanent** owner counts as the one left behind — a time-boxed co-owner lapses
-    on its own, and counting it let a pet go ownerless the day it expired.
+    on its own, and counting it let a pet go ownerless the day it expired. For that to hold, a
+    **time-boxed granter cannot grant beyond its own term** (`{:error, :beyond_granter_term}`):
+    no permanent grant, no later expiry — or it could re-grant itself permanently, or make a
+    second account a permanent owner.
   - `grant_access/3` resolves the grantee by `@handle` *or email* and must say whether it found
     one, which is an email-membership oracle; it is metered per granter by
     `Pets.GrantRateLimiter` (`grant_attempts_per_hour`), charged before the lookup.
@@ -237,10 +240,14 @@ each described below; the web layer is thin LiveViews that call them.
   via **Oban** (`LogFanoutWorker` / `AnnouncementFanoutWorker`). Every change broadcasts the
   recomputed unread count over PubSub. **Web Push** (ADR-0011 Stage 2) rides the same rows:
   every bell row funnels through `create/3`, which enqueues a **`PushDispatchWorker`** when
-  `WebPush.vapid_configured?/0`. `WebPush` hand-rolls RFC 8291/8188/8292 on `:crypto` (no
+  `WebPush.vapid_configured?/0`. The push goes out later than the row (a queue, retries), so a
+  pet-scoped one **re-checks the recipient's access at send time** (`log_added` also the entry's
+  visibility; `medication_due` `:write`) — only `access_revoked` and announcements skip it. `WebPush` hand-rolls RFC 8291/8188/8292 on `:crypto` (no
   external lib); `WebPush.SafeClient` is an **SSRF-safe, DNS-pinned** outbound client
   (private-range denylist incl. IPv4-mapped/NAT64) validating the browser-supplied `endpoint`
-  at storage *and* send time; `WebPush.VapidVault` AES-256-GCM-encrypts the VAPID private key
+  at storage *and* send time, and **unpooled** — one connection per send through
+  `WebPush.PinnedAdapter`, since Req keys a never-stopped pool (and atom) per hostname and the
+  hostname is browser-supplied; `WebPush.VapidVault` AES-256-GCM-encrypts the VAPID private key
   (keyed off `SECRET_KEY_BASE`). Browsers subscribe via `PushSubscriptionController`
   (`/api/push-subscriptions`, CSRF + rate-limited, **at most 10 live per user** — registering past
   that retires the least-recently refreshed). Push jobs run on their own **`:push` Oban queue**
@@ -286,7 +293,7 @@ each described below; the web layer is thin LiveViews that call them.
   participant (`send_message/3` → `MessagePushWorker` → `Notifications.push_to_user/2`), gated on
   `WebPush.vapid_configured?/0` — messages write no bell row, so this is their only push path.
   The push **names the sender and never carries the message text** (it shows on a locked
-  screen), and is tagged per conversation.
+  screen), is tagged per conversation, and is sent only if the two still share a pet.
 
 Web LiveViews (`lib/goodmao2_web/live/pet_live/`): `Index`, `Form` (new/edit), `Show`
 (QuickLog + live filterable, page-sized timeline/calendar + weight trend), `LogEntry` (single entry:
@@ -366,6 +373,11 @@ doesn't flash a connection error.
   an editor in an entry's history), label them with `Layouts.public_label/1` — handle, display
   name, or a generic "A GoodMao user". `Layouts.account_label/1` falls back to the email and is
   only for the account's own owner, the administrator, or an owner's grant list.
+- **A LiveView must not crash on an expected condition** — a lapsed sudo window, a missing
+  assign, a bad token. The crash report logs the client message being handled, i.e. the
+  submitted form. Gate sudo with `{:require_sudo_mode, events}` (never `true = sudo_mode?`);
+  `Goodmao2Web.CrashReportRedaction` (a primary logger filter installed ahead of Elixir's
+  translator) strips event values and call arguments from what still crashes, as a backstop.
 - **Security events are logged as `auth.*` / `accounts.*` lines** (failed/throttled logins,
   second-factor failures and lockouts, factor/credential/password/email changes), carrying ids
   and `UserAuth.client_ip/1` — never the password, code, token, or an attacker-supplied address.

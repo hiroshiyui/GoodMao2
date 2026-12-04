@@ -217,7 +217,9 @@ defmodule Goodmao2.Pets do
   @doc """
   Grants (or re-grants) access to a pet, identifying the grantee by `@handle` or email.
 
-  Requires the granter to hold `:manage`. Returns `{:error, :grantee_not_found}` if
+  Requires the granter to hold `:manage`. A granter whose own grant expires cannot make one
+  that outlasts it — permanent, or expiring later (`{:error, :beyond_granter_term}`), whoever
+  the grantee, themselves included. Returns `{:error, :grantee_not_found}` if
   no user matches the identifier, and `{:error, :rate_limited}` once the granter has used
   their hourly attempts (`Goodmao2.Pets.GrantRateLimiter` — the lookup is an email
   membership oracle, so it is metered per granter, found or not).
@@ -237,7 +239,10 @@ defmodule Goodmao2.Pets do
         with_owner_lock(pet, fn ->
           existing = Repo.get_by(PetAccess, pet_id: pet.id, user_id: grantee.id)
 
-          with :ok <- guard_owner_retirement(pet, existing, attrs) do
+          # Again under the lock: the check above ran before it, so an owner revoked meanwhile
+          # (by a revoke this lock has just let commit) could otherwise still grant — even
+          # re-activating their own revoked row.
+          changeset =
             (existing || %PetAccess{})
             |> PetAccess.changeset(%{
               "pet_id" => pet.id,
@@ -247,7 +252,11 @@ defmodule Goodmao2.Pets do
               "expires_at" => attrs["expires_at"],
               "status" => "active"
             })
-            |> Repo.insert_or_update()
+
+          with :ok <- require(pet, granter, :manage),
+               :ok <- guard_owner_retirement(pet, existing, attrs),
+               :ok <- within_granter_term(pet, granter, changeset) do
+            Repo.insert_or_update(changeset)
           end
         end)
 
@@ -282,7 +291,11 @@ defmodule Goodmao2.Pets do
       # role would skip the last-owner guard and leave the pet ownerless.
       result =
         with_owner_lock(pet, fn ->
-          with %PetAccess{} = current <- lock_grant(access, pet),
+          # `:manage` again under the lock, for the same reason as in `grant_access/3`: two
+          # owners revoking each other at once both passed the check above before either
+          # committed, and the one who lost the race must not still revoke the other.
+          with :ok <- require(pet, revoker, :manage),
+               %PetAccess{} = current <- lock_grant(access, pet),
                :ok <- guard_last_owner(pet, current) do
             claim_revocation(current)
           end
@@ -342,6 +355,31 @@ defmodule Goodmao2.Pets do
   end
 
   defp guard_owner_retirement(_pet, _existing, _attrs), do: :ok
+
+  # A granter whose own access expires cannot hand out access that outlasts it — not a
+  # permanent grant, and no later expiry. Without this a time-boxed owner could re-grant
+  # *themselves* permanently (and then remove the owner who time-boxed them), or make a second
+  # account of theirs a permanent owner: the time box would bound nothing. Runs under the
+  # owner lock, on the granter's grant as it stands now.
+  defp within_granter_term(_pet, _granter, %Ecto.Changeset{valid?: false}), do: :ok
+
+  defp within_granter_term(%Pet{id: pet_id}, %User{id: granter_id}, changeset) do
+    term =
+      Repo.one(
+        from a in PetAccess.effective(),
+          where: a.pet_id == ^pet_id and a.user_id == ^granter_id,
+          select: a.expires_at
+      )
+
+    granted = Ecto.Changeset.get_field(changeset, :expires_at)
+
+    cond do
+      is_nil(term) -> :ok
+      is_nil(granted) -> {:error, :beyond_granter_term}
+      DateTime.after?(granted, term) -> {:error, :beyond_granter_term}
+      true -> :ok
+    end
+  end
 
   # Only a *permanent* owner counts as the one left behind. A time-boxed owner is effective
   # today but lapses on its own, so counting it would let the sole permanent owner leave and

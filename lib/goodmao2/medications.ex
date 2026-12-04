@@ -367,9 +367,21 @@ defmodule Goodmao2.Medications do
   Each `times_of_day` entry is a wall-clock time in the schedule's `timezone`; it is converted to
   a UTC instant (DST-safe via `Goodmao2.Timezone`). Only future slots (`due_at >= now`) inside the
   horizon are created, and the unique `(schedule_id, due_at)` index makes re-runs a no-op. Paused
-  or deleted schedules generate nothing.
+  or deleted schedules generate nothing, and neither does any schedule of a pet whose care has
+  ended — checked here, fresh, so creating, editing or resuming a schedule cannot bring an
+  ended pet's slots back either.
   """
   def materialize_doses(%Schedule{active: true, deleted_at: nil} = schedule) do
+    if pet_in_care?(schedule.pet_id), do: insert_dose_slots(schedule), else: :ok
+  end
+
+  def materialize_doses(%Schedule{}), do: :ok
+
+  defp pet_in_care?(pet_id) do
+    Repo.exists?(from p in Pet, where: p.id == ^pet_id and p.lifecycle_status == "active")
+  end
+
+  defp insert_dose_slots(%Schedule{} = schedule) do
     from = now()
     to = DateTime.add(from, @horizon_hours, :hour)
     stamp = from
@@ -391,8 +403,6 @@ defmodule Goodmao2.Medications do
     Repo.insert_all(Dose, rows, on_conflict: :nothing)
     :ok
   end
-
-  def materialize_doses(%Schedule{}), do: :ok
 
   # The UTC instants of every dose slot in [from, to], honoring interval_days / start / end and
   # computing each wall-clock time in the schedule's own zone.

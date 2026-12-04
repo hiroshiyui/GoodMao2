@@ -1188,6 +1188,31 @@ defmodule Goodmao2Web.PetLiveTest do
       # 18:00 in Taipei (UTC+8) is stored as 10:00 UTC on the same date.
       assert access.expires_at == DateTime.new!(future_date, ~T[10:00:00], "Etc/UTC")
     end
+
+    test "a time-boxed owner is told why a permanent grant is refused", %{conn: conn, user: user} do
+      owner = user_fixture()
+      pet = pet_fixture(owner)
+      term = DateTime.utc_now() |> DateTime.add(7, :day) |> DateTime.truncate(:second)
+
+      {:ok, _} =
+        Goodmao2.Pets.grant_access(owner, pet, %{
+          "identifier" => user.email,
+          "role" => "owner",
+          "expires_at" => term
+        })
+
+      {:ok, lv, _html} = live(conn, ~p"/pets/#{pet.id}/access")
+
+      html =
+        lv
+        |> form("#grant-form",
+          grant: %{"identifier" => user.email, "role" => "owner", "expires_at" => ""}
+        )
+        |> render_submit()
+
+      assert html =~ "any access you give must end by then too"
+      assert Goodmao2.Pets.effective_access(pet, user).expires_at == term
+    end
   end
 
   describe "Log entry share links (ADR-0004)" do

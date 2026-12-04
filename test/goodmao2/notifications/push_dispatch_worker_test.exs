@@ -3,6 +3,7 @@ defmodule Goodmao2.Notifications.PushDispatchWorkerTest do
   use Oban.Testing, repo: Goodmao2.Repo
 
   import Goodmao2.AccountsFixtures
+  import Goodmao2.PetsFixtures
 
   alias Goodmao2.Notifications
   alias Goodmao2.Notifications.PushDispatchWorker
@@ -154,6 +155,107 @@ defmodule Goodmao2.Notifications.PushDispatchWorkerTest do
 
       good_path = URI.parse(good.endpoint).path
       assert_received {:pushed, ^good_path}
+    end
+  end
+
+  describe "perform/1 re-checks access at send time" do
+    setup do
+      configure_vapid()
+      test_pid = self()
+
+      Req.Test.stub(SafeClient, fn conn ->
+        send(test_pid, :push_sent)
+        Plug.Conn.send_resp(conn, 201, "")
+      end)
+
+      owner = user_fixture()
+      pet = pet_fixture(owner)
+      member = user_fixture()
+      access = grant_fixture(pet, owner, member, "co_caretaker")
+      insert_subscription(member)
+      entry = log_entry_fixture(owner, pet, %{"type" => "food", "data" => %{"amount" => "full"}})
+
+      {:ok, log_added} =
+        Notifications.create(member.id, "log_added", %{
+          "pet_id" => pet.id,
+          "pet_name" => pet.name,
+          "entry_id" => entry.id,
+          "log_type" => entry.type
+        })
+
+      %{owner: owner, pet: pet, member: member, access: access, entry: entry, bell: log_added}
+    end
+
+    defp dispatch(bell), do: perform_job(PushDispatchWorker, %{"notification_id" => bell.id})
+
+    test "still pushes while the recipient can see the entry", %{bell: bell} do
+      assert :ok = dispatch(bell)
+      assert_received :push_sent
+    end
+
+    test "a recipient whose access was revoked since gets no push", ctx do
+      {:ok, _} = Goodmao2.Pets.revoke_access(ctx.owner, ctx.pet, ctx.access)
+      assert :ok = dispatch(ctx.bell)
+      refute_received :push_sent
+    end
+
+    test "nor once the entry is deleted, or the history hidden", ctx do
+      {:ok, _} = Goodmao2.Logs.delete_entry(ctx.owner, ctx.pet, ctx.entry)
+      assert :ok = dispatch(ctx.bell)
+      refute_received :push_sent
+
+      entry =
+        log_entry_fixture(ctx.owner, ctx.pet, %{
+          "type" => "food",
+          "data" => %{"amount" => "partial"}
+        })
+
+      {:ok, bell} =
+        Notifications.create(ctx.member.id, "log_added", %{
+          "pet_id" => ctx.pet.id,
+          "pet_name" => ctx.pet.name,
+          "entry_id" => entry.id,
+          "log_type" => entry.type
+        })
+
+      {:ok, _} = Goodmao2.Pets.set_history_hidden(ctx.owner, ctx.pet, true)
+      assert :ok = dispatch(bell)
+      refute_received :push_sent
+    end
+
+    test "a medication reminder needs write access now, not a demotion to viewer", ctx do
+      {:ok, bell} =
+        Notifications.create(ctx.member.id, "medication_due", %{
+          "pet_id" => ctx.pet.id,
+          "pet_name" => ctx.pet.name,
+          "medication_name" => "Drops",
+          "dose" => "1 drop",
+          "schedule_id" => 1,
+          "dose_id" => 1,
+          "due_at" => DateTime.to_iso8601(DateTime.utc_now())
+        })
+
+      {:ok, _} =
+        Goodmao2.Pets.grant_access(ctx.owner, ctx.pet, %{
+          "identifier" => ctx.member.email,
+          "role" => "viewer"
+        })
+
+      assert :ok = dispatch(bell)
+      refute_received :push_sent
+    end
+
+    test "the notice that access was revoked is still pushed", ctx do
+      {:ok, _} = Goodmao2.Pets.revoke_access(ctx.owner, ctx.pet, ctx.access)
+
+      bell =
+        Repo.get_by!(Goodmao2.Notifications.Notification,
+          user_id: ctx.member.id,
+          type: "access_revoked"
+        )
+
+      assert :ok = dispatch(bell)
+      assert_received :push_sent
     end
   end
 end

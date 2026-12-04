@@ -99,6 +99,40 @@ defmodule Goodmao2.Medications.RemindersTest do
       assert Repo.aggregate(future, :count) == 0
     end
 
+    test "creating, editing or resuming a schedule adds no slots once care has ended", ctx do
+      %{owner: owner, pet: pet, schedule: schedule} = ctx
+
+      {:ok, ended} =
+        Goodmao2.Pets.update_pet_lifecycle(owner, pet, %{
+          "lifecycle_status" => "passed_away",
+          "ended_at" => DateTime.utc_now() |> DateTime.truncate(:second)
+        })
+
+      slots = fn sched ->
+        Repo.aggregate(
+          from(d in Dose,
+            where: d.schedule_id == ^sched.id and d.status == "pending",
+            where: d.due_at > ^DateTime.utc_now()
+          ),
+          :count
+        )
+      end
+
+      Repo.delete_all(from(d in Dose, where: d.schedule_id == ^schedule.id))
+
+      new = Goodmao2.MedicationsFixtures.medication_schedule_fixture(owner, ended)
+      assert slots.(new) == 0
+
+      {:ok, paused} = Medications.set_active(owner, ended, schedule, false)
+      {:ok, resumed} = Medications.set_active(owner, ended, paused, true)
+      assert slots.(resumed) == 0
+
+      {:ok, edited} =
+        Medications.update_schedule(owner, ended, resumed, %{"times_of_day" => ["06:15"]})
+
+      assert slots.(edited) == 0
+    end
+
     test "ignores doses of a paused schedule", %{owner: owner, pet: pet, schedule: schedule} do
       due_dose(schedule, pet)
       {:ok, _} = Medications.set_active(owner, pet, schedule, false)

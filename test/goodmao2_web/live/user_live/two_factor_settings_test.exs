@@ -50,21 +50,18 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettingsTest do
       %{lv: lv, user: user}
     end
 
-    # The event crashes the LiveView (the `UserLive.Settings` convention); its remount then
-    # meets `:require_sudo_mode` and is sent to re-authenticate.
-    @tag :capture_log
+    # The event is halted before the handler and the page sent to re-authenticate — not
+    # crashed, since a crash report would log the event's payload.
     test "turning the authenticator off is refused", %{lv: lv, user: user} do
-      Process.flag(:trap_exit, true)
-      catch_exit(render_click(lv, "disable_totp", %{}))
-
+      assert {:error, {:redirect, %{to: "/users/log-in"}}} = render_click(lv, "disable_totp", %{})
       assert Accounts.totp_enabled?(Accounts.get_user!(user.id))
     end
 
-    @tag :capture_log
     test "regenerating recovery codes is refused", %{lv: lv, user: user} do
       before = Accounts.recovery_codes_remaining(user)
-      Process.flag(:trap_exit, true)
-      catch_exit(render_click(lv, "regenerate_recovery_codes", %{}))
+
+      assert {:error, {:redirect, %{to: "/users/log-in"}}} =
+               render_click(lv, "regenerate_recovery_codes", %{})
 
       assert Accounts.recovery_codes_remaining(user) == before
     end
@@ -84,6 +81,45 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettingsTest do
       assert html =~ "Authenticator app turned on"
       assert has_element?(lv, "#recovery-codes-display")
       assert has_element?(lv, "#totp-status-on")
+    end
+
+    test "turning on a first factor signs out every other session, but not this one", %{
+      conn: conn
+    } do
+      {conn, user} = log_in_regular(conn)
+      this_session = Plug.Conn.get_session(conn, :user_token)
+      other_device = Accounts.generate_user_session_token(user)
+
+      Phoenix.PubSub.subscribe(
+        Goodmao2.PubSub,
+        "users_sessions:#{Base.url_encode64(other_device)}:revoked"
+      )
+
+      {:ok, lv, _html} = live(conn, ~p"/users/settings/two-factor")
+      html = lv |> element("#totp-begin") |> render_click()
+      code = NimbleTOTP.verification_code(Base.decode32!(extract_secret(html), padding: false))
+      html = lv |> form("#totp_enable_form", user: %{totp_code: code}) |> render_submit()
+
+      assert html =~ "signed out everywhere else"
+      refute Accounts.get_user_by_session_token(other_device)
+      assert Accounts.get_user_by_session_token(this_session)
+      # The other device's open pages are sent to the log-in page.
+      assert_receive :session_revoked
+    end
+
+    test "a further factor signs nobody out", %{conn: conn} do
+      {conn, user} = log_in_regular(conn)
+      webauthn_credential_fixture(user)
+      other_device = Accounts.generate_user_session_token(user)
+
+      {:ok, lv, _html} = live(conn, ~p"/users/settings/two-factor")
+      html = lv |> element("#totp-begin") |> render_click()
+      code = NimbleTOTP.verification_code(Base.decode32!(extract_secret(html), padding: false))
+      html = lv |> form("#totp_enable_form", user: %{totp_code: code}) |> render_submit()
+
+      assert html =~ "Authenticator app turned on"
+      refute html =~ "signed out everywhere else"
+      assert Accounts.get_user_by_session_token(other_device)
     end
 
     test "rejects a wrong code", %{conn: conn} do

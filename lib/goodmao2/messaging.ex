@@ -358,11 +358,15 @@ defmodule Goodmao2.Messaging do
   def dispatch_message_push(message_id) do
     case Repo.get(Message, message_id) do
       %Message{deleted_at: nil} = message ->
-        recipient_ids = participant_ids(message.conversation_id) -- [message.sender_id]
+        sender = Repo.get(User, message.sender_id)
+
+        # Re-checked at send time, like every send: once the two stop sharing a pet the thread
+        # is read-only, and a push queued (or retried) after that must not still arrive.
+        recipient_ids =
+          (participant_ids(message.conversation_id) -- [message.sender_id])
+          |> Enum.filter(&(sender && can_message?(sender, %User{id: &1})))
 
         if recipient_ids != [] do
-          sender = Repo.get(User, message.sender_id)
-
           payload = Goodmao2Web.Helpers.message_push_payload(sender, message.conversation_id)
 
           Enum.each(recipient_ids, &Notifications.push_to_user(&1, payload))

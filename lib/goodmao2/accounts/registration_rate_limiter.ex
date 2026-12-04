@@ -72,7 +72,9 @@ defmodule Goodmao2.Accounts.RegistrationRateLimiter do
   def handle_call({:check, email}, _from, state), do: {:reply, record(email), state}
 
   defp record(email) do
-    key = email |> String.trim() |> String.downcase()
+    # Keyed by a digest, never the address: the caller may be anonymous and the value
+    # arbitrarily long, and a raw key would hold every byte of it in ETS for the window.
+    key = :crypto.hash(:sha256, email |> String.trim() |> String.downcase())
     limit = Application.fetch_env!(:goodmao2, Goodmao2.Accounts)[:registration_emails_per_hour]
     now = System.system_time(:second)
     cutoff = now - @window_seconds

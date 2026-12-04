@@ -201,12 +201,60 @@ defmodule Goodmao2.Notifications do
 
     case Repo.one(query) do
       %Notification{} = notification ->
-        push_to_user(notification.user_id, WebPush.build_payload(notification))
+        if push_still_due?(notification),
+          do: push_to_user(notification.user_id, WebPush.build_payload(notification)),
+          else: :ok
 
       _ ->
         :ok
     end
   end
+
+  # The bell row was written when the event happened; its push goes out from a queue that may
+  # be backed up or retrying, minutes or hours later. A push about a pet goes only to someone who
+  # may still see it *now*: access revoked or expired, history hidden, or the entry deleted or
+  # made private since, and the phone stays quiet. (The bell row itself was already delivered.)
+  defp push_still_due?(%Notification{
+         type: "log_added",
+         user_id: user_id,
+         payload: %{"pet_id" => pet_id, "entry_id" => entry_id}
+       }) do
+    with %Goodmao2.Pets.PetAccess{role: role} <- Goodmao2.Pets.effective_access(pet_id, user_id),
+         false <- Goodmao2.Pets.history_hidden?(%Goodmao2.Pets.Pet{id: pet_id}),
+         %{pet_id: ^pet_id} = entry <- Goodmao2.Logs.get_entry_for_fanout(entry_id) do
+      Goodmao2.Logs.can_view_entry?(entry, user_id, role)
+    else
+      _ -> false
+    end
+  end
+
+  defp push_still_due?(%Notification{
+         type: "medication_due",
+         user_id: user_id,
+         payload: %{"pet_id" => pet_id}
+       }) do
+    pet = %Goodmao2.Pets.Pet{id: pet_id}
+    Goodmao2.Pets.can?(pet, %User{id: user_id}, :write) and not Goodmao2.Pets.history_hidden?(pet)
+  end
+
+  defp push_still_due?(%Notification{
+         type: type,
+         user_id: user_id,
+         payload: %{"pet_id" => pet_id}
+       })
+       when type in ["access_granted", "media_failed"],
+       do: Goodmao2.Pets.can?(%Goodmao2.Pets.Pet{id: pet_id}, %User{id: user_id}, :read)
+
+  defp push_still_due?(%Notification{
+         type: "avatar_failed",
+         user_id: user_id,
+         payload: %{"owner_type" => "pet", "owner_id" => pet_id}
+       }),
+       do: Goodmao2.Pets.can?(%Goodmao2.Pets.Pet{id: pet_id}, %User{id: user_id}, :read)
+
+  # `access_revoked` exists to tell someone they no longer have access; announcements and a
+  # user's own avatar concern no pet.
+  defp push_still_due?(%Notification{}), do: true
 
   @doc """
   Sends an already-built payload map to every live push subscription of `user_id`.

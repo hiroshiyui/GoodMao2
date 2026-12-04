@@ -132,6 +132,12 @@ defmodule Goodmao2Web.PetLive.Reports do
     end
   end
 
+  # Sharing acts on the report open on the `:show` page; the list page has none to act on, so
+  # a crafted event sent there is ignored rather than crashing on the missing `@report`.
+  def handle_event(event, _params, %{assigns: %{live_action: action}} = socket)
+      when event in ["share", "revoke_share"] and action != :show,
+      do: {:noreply, socket}
+
   def handle_event("share", %{"share" => %{"expires_at" => expires_at}}, socket) do
     user = socket.assigns.current_scope.user
 

@@ -17,8 +17,13 @@ defmodule Goodmao2Web.Endpoint do
     secure: Mix.env() == :prod
   ]
 
+  # No legitimate frame comes near 1 MB: uploads travel in 64 KB chunks and the largest form
+  # value is a 2 000-character note or message. Left at the transport's default (10 MB a frame),
+  # one frame — on the anonymous log-in page too — is buffered whole before anything can refuse
+  # it. The same cap on a message split across fragments is Bandit's `websocket_options` (in
+  # config/config.exs), which this option does not reach.
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
+    websocket: [connect_info: [session: @session_options], max_frame_size: 1_000_000],
     longpoll: [connect_info: [session: @session_options]]
 
   # Serve at "/" the static files from "priv/static" directory.

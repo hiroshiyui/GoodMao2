@@ -14,13 +14,15 @@ defmodule Goodmao2.Notifications.WebPush.SafeClient do
     * no redirect following, and the response body is **never read**: only the status and
       headers matter, and a hostile endpoint that passes validation could otherwise stream an
       unbounded body into memory for as long as it kept sending
+    * **no connection pool**: each send opens and closes its own connection through
+      `Goodmao2.Notifications.WebPush.PinnedAdapter`, because Req's pools, keyed per hostname,
+      are never stopped
 
   Endpoints are validated at storage time (`PushSubscription.changeset/2`) *and* here at
   send time, so a value that turned private after storage is still refused.
   """
   import Bitwise
 
-  @connect_timeout 5_000
   @receive_timeout 10_000
 
   # Test hooks (see config/test.exs): route Req through Req.Test stubs and skip the real DNS
@@ -96,24 +98,15 @@ defmodule Goodmao2.Notifications.WebPush.SafeClient do
     base_opts = [
       url: pinned_url,
       headers: headers_with_host,
-      connect_options: [
-        timeout: @connect_timeout,
-        # Peer verification is Mint's default, but a dependency default is not a contract:
-        # state it, so a future client change cannot silently downgrade it.
-        transport_opts: [
-          verify: :verify_peer,
-          cacerts: :public_key.cacerts_get(),
-          server_name_indication: String.to_charlist(host)
-        ]
-      ],
+      # One pinned connection per send, closed after the status and headers: the default
+      # Finch adapter would start a permanent pool (and atom) per endpoint hostname — see
+      # `PinnedAdapter`. Its connect timeout and peer verification live there too.
+      adapter: Goodmao2.Notifications.WebPush.PinnedAdapter,
       receive_timeout: @receive_timeout,
       max_redirects: 0,
       redirect: false,
       max_retries: 0,
-      decode_body: false,
-      # Stop at the first body chunk: the status and headers are already in hand, and nothing
-      # downstream reads the body. Bounds memory to one chunk however much the endpoint sends.
-      into: fn {:data, _chunk}, acc -> {:halt, acc} end
+      decode_body: false
     ]
 
     Keyword.merge(base_opts, @req_test_options)

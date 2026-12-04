@@ -1,5 +1,6 @@
 defmodule Goodmao2.AccountsTest do
   use Goodmao2.DataCase
+  use Oban.Testing, repo: Goodmao2.Repo
 
   alias Goodmao2.Accounts
 
@@ -475,6 +476,12 @@ defmodule Goodmao2.AccountsTest do
       assert {:error, :not_found} = Accounts.login_user_by_magic_link(encoded_token)
     end
 
+    test "a token that is not base64url, or not a string, is an unknown link, not a crash" do
+      assert {:error, :not_found} = Accounts.login_user_by_magic_link("not base64 !!")
+      assert {:error, :not_found} = Accounts.login_user_by_magic_link(%{"nested" => "map"})
+      assert {:error, :not_found} = Accounts.login_user_by_magic_link(["list"])
+    end
+
     test "raises when unconfirmed user has password set" do
       user = unconfirmed_user_fixture()
 
@@ -488,6 +495,38 @@ defmodule Goodmao2.AccountsTest do
       assert_raise RuntimeError, ~r/magic link log in is not allowed/, fn ->
         Accounts.login_user_by_magic_link(encoded_token)
       end
+    end
+  end
+
+  describe "request_login_link_for_email/2" do
+    test "an address longer than any account's is dropped: no limiter entry, no job" do
+      table = :registration_email_rate
+      before = :ets.info(table, :size)
+      huge = String.duplicate("a", 1_000_000) <> "@example.com"
+
+      assert Accounts.request_login_link_for_email(huge) == :ok
+
+      assert :ets.info(table, :size) == before
+      refute_enqueued(worker: Goodmao2.Accounts.LoginLinkWorker)
+    end
+
+    test "a long non-ASCII address an account can have still gets its link" do
+      # 160 characters is the account cap, but up to 4 bytes each in UTF-8.
+      email = String.duplicate("貓", 150) <> "@ex.tw"
+      user = user_fixture(%{email: email})
+      assert byte_size(email) > 160
+
+      assert Accounts.request_login_link_for_email(email) == :ok
+      assert_enqueued(worker: Goodmao2.Accounts.LoginLinkWorker, args: %{"user_id" => user.id})
+    end
+
+    test "the limiter keys on a fixed-size digest, never the address itself" do
+      email = "digest-#{System.unique_integer([:positive])}@example.com"
+      assert Accounts.request_login_link_for_email(email) == :ok
+
+      keys = :ets.tab2list(:registration_email_rate) |> Enum.map(&elem(&1, 0))
+      refute email in keys
+      assert :crypto.hash(:sha256, email) in keys
     end
   end
 

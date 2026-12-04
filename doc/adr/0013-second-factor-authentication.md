@@ -126,6 +126,10 @@ admin, gating every primary-auth path through a new pending-2FA stage. Use `wax_
   matter — notably it does not surface under Firefox — and is independent of GoodMao's flow.)
 - The full-ceremony happy path (a real authenticator) is exercised manually; automated tests
   cover the state machine, crypto, CRUD, challenge store, no-bypass, lockout, and error paths.
+- Enrolling an account's **first** factor (TOTP or a security key) signs out every other
+  session of the account — they signed in without the factor just required, and enrolling is
+  what a user who suspects a stolen session does. The enrolling browser stays signed in; a
+  further factor signs nobody out. *(Added 2026-12-04, from that day's security audit.)*
 - Deferred: passwordless passkey login, a dedicated in-place sudo-2FA re-prompt, and
   per-user "require 2FA" policy for non-admins.
 

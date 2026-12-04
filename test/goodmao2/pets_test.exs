@@ -386,6 +386,76 @@ defmodule Goodmao2.PetsTest do
     end
   end
 
+  describe "a time-boxed granter cannot grant beyond their own term" do
+    setup do
+      owner = user_fixture()
+      pet = pet_fixture(owner)
+      temp_owner = user_fixture()
+      term = DateTime.utc_now() |> DateTime.add(7, :day) |> DateTime.truncate(:second)
+
+      {:ok, _} =
+        Pets.grant_access(owner, pet, %{
+          "identifier" => temp_owner.email,
+          "role" => "owner",
+          "expires_at" => term
+        })
+
+      %{owner: owner, pet: pet, temp_owner: temp_owner, term: term}
+    end
+
+    test "cannot make their own grant permanent, so cannot then remove the owner", ctx do
+      %{owner: owner, pet: pet, temp_owner: temp_owner, term: term} = ctx
+
+      assert Pets.grant_access(temp_owner, pet, %{
+               "identifier" => temp_owner.email,
+               "role" => "owner",
+               "expires_at" => nil
+             }) == {:error, :beyond_granter_term}
+
+      assert Repo.get_by!(PetAccess, pet_id: pet.id, user_id: temp_owner.id).expires_at == term
+
+      owners_grant = Repo.get_by!(PetAccess, pet_id: pet.id, user_id: owner.id)
+      assert Pets.revoke_access(temp_owner, pet, owners_grant) == {:error, :last_owner}
+    end
+
+    test "cannot make another account a permanent owner, or extend past their term", ctx do
+      %{pet: pet, temp_owner: temp_owner, term: term} = ctx
+      accomplice = user_fixture()
+
+      for expires_at <- [nil, DateTime.add(term, 1, :day)] do
+        assert Pets.grant_access(temp_owner, pet, %{
+                 "identifier" => accomplice.email,
+                 "role" => "owner",
+                 "expires_at" => expires_at
+               }) == {:error, :beyond_granter_term}
+      end
+
+      refute Pets.effective_role(pet, accomplice)
+    end
+
+    test "can still share within their term", ctx do
+      %{pet: pet, temp_owner: temp_owner, term: term} = ctx
+      sitter = user_fixture()
+
+      assert {:ok, access} =
+               Pets.grant_access(temp_owner, pet, %{
+                 "identifier" => sitter.email,
+                 "role" => "co_caretaker",
+                 "expires_at" => term
+               })
+
+      assert access.expires_at == term
+    end
+
+    test "a permanent owner is not bounded", ctx do
+      %{owner: owner, pet: pet} = ctx
+      helper = user_fixture()
+
+      assert {:ok, %PetAccess{expires_at: nil}} =
+               Pets.grant_access(owner, pet, %{"identifier" => helper.email, "role" => "viewer"})
+    end
+  end
+
   describe "a vet grant lapses with the vet's verification (ADR-0012)" do
     setup do
       owner = user_fixture()

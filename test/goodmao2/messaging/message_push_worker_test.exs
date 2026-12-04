@@ -84,5 +84,25 @@ defmodule Goodmao2.Messaging.MessagePushWorkerTest do
       assert_received :push_sent
       refute_received :push_sent
     end
+
+    test "no push once the two no longer share a pet" do
+      %{owner: owner, co: co, conversation: conversation} = pair()
+      _recipient_sub = subscribe(co)
+      {:ok, message} = Messaging.send_message(owner, conversation, "Still there?")
+
+      [pet] = Goodmao2.Pets.list_pets(owner)
+      access = Goodmao2.Pets.effective_access(pet, co)
+      {:ok, _} = Goodmao2.Pets.revoke_access(owner, pet, access)
+
+      test_pid = self()
+
+      Req.Test.stub(SafeClient, fn conn ->
+        send(test_pid, :push_sent)
+        Plug.Conn.send_resp(conn, 201, "")
+      end)
+
+      assert :ok = perform_job(MessagePushWorker, %{"message_id" => message.id})
+      refute_received :push_sent
+    end
   end
 end

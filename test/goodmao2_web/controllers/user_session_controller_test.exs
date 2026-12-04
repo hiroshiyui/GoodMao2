@@ -186,6 +186,17 @@ defmodule Goodmao2Web.UserSessionControllerTest do
       assert response =~ ~p"/users/log-out"
     end
 
+    @tag :capture_log
+    test "a malformed token is an invalid link, not a server error", %{conn: conn} do
+      for token <- ["not base64 !!", %{"x" => "y"}] do
+        conn = post(conn, ~p"/users/log-in", %{"user" => %{"token" => token}})
+
+        assert redirected_to(conn) == ~p"/users/log-in"
+        assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "invalid or it has expired"
+        refute get_session(conn, :user_token)
+      end
+    end
+
     test "confirms unconfirmed user", %{conn: conn, unconfirmed_user: user} do
       {token, _hashed_token} = generate_user_magic_link_token(user)
       refute user.confirmed_at
@@ -274,6 +285,30 @@ defmodule Goodmao2Web.UserSessionControllerTest do
 
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Password updated successfully"
       assert Accounts.get_user_by_email_and_password(user.email, new_password)
+    end
+
+    test "outside the sudo window, sends the user to re-authenticate instead of raising", %{
+      conn: conn,
+      user: user
+    } do
+      new_password = "a brand new valid password"
+
+      conn =
+        conn
+        |> log_in_user(user,
+          token_authenticated_at: DateTime.add(DateTime.utc_now(:second), -30, :minute)
+        )
+        |> post(~p"/users/update-password", %{
+          "user" => %{
+            "current_password" => valid_user_password(),
+            "password" => new_password,
+            "password_confirmation" => new_password
+          }
+        })
+
+      assert redirected_to(conn) == ~p"/users/log-in"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "re-authenticate"
+      refute Accounts.get_user_by_email_and_password(user.email, new_password)
     end
 
     test "ends every other session, but not this browser's other tabs", %{conn: conn, user: user} do

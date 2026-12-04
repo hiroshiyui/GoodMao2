@@ -9,15 +9,14 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   live list update). Removing the admin's last remaining factor is refused
   (`Accounts.remove_second_factor/2`, which checks and removes under one lock).
 
-  Sudo mode is checked at mount *and* again in every event that changes a factor. A LiveView
-  outlives the sudo window it was opened in, so a mount-only gate would leave a tab opened hours
-  ago able to switch the authenticator off or enroll someone else's. As in `UserLive.Settings`,
-  a lapsed window crashes the event, and the remount's `:require_sudo_mode` sends the user to
-  re-authenticate.
+  Sudo mode is checked at mount *and* again before every event (`{:require_sudo_mode, :all}`).
+  A LiveView outlives the sudo window it was opened in, so a mount-only gate would leave a tab
+  opened hours ago able to switch the authenticator off or enroll someone else's. A lapsed
+  window sends the user to re-authenticate.
   """
   use Goodmao2Web, :live_view
 
-  on_mount {Goodmao2Web.UserAuth, :require_sudo_mode}
+  on_mount {Goodmao2Web.UserAuth, {:require_sudo_mode, :all}}
 
   alias Goodmao2.Accounts
   alias Goodmao2.Accounts.Scope
@@ -232,8 +231,13 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   end
 
   @impl true
-  def mount(_params, _session, socket) do
-    {:ok, socket |> assign(:page_title, gettext("Two-factor authentication")) |> load_state()}
+  def mount(_params, session, socket) do
+    {:ok,
+     socket
+     |> assign(:page_title, gettext("Two-factor authentication"))
+     # This browser's own session, kept when enrolling a first factor signs the others out.
+     |> assign(:session_token, session["user_token"])
+     |> load_state()}
   end
 
   defp load_state(socket) do
@@ -277,17 +281,23 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   end
 
   def handle_event("enable_totp", %{"user" => %{"totp_code" => code}}, socket) do
-    user = sudo_user!(socket)
+    user = current_user(socket)
     secret = socket.assigns.totp_setup && socket.assigns.totp_setup.secret
 
     if secret && Accounts.valid_totp?(secret, code) do
+      first? = not Accounts.second_factor_enabled?(user)
       {:ok, _user} = Accounts.enable_totp(user, secret)
       codes = Accounts.generate_recovery_codes(user)
+
+      info =
+        if sign_out_elsewhere(socket, user, first?),
+          do: gettext("Authenticator app turned on. You have been signed out everywhere else."),
+          else: gettext("Authenticator app turned on.")
 
       {:noreply,
        socket
        |> assign(totp_setup: nil, recovery_codes: codes)
-       |> put_flash(:info, gettext("Authenticator app turned on."))
+       |> put_flash(:info, info)
        |> load_state()}
     else
       {:noreply, put_flash(socket, :error, gettext("That code is not valid. Please try again."))}
@@ -295,7 +305,7 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   end
 
   def handle_event("disable_totp", _params, socket) do
-    user = sudo_user!(socket)
+    user = current_user(socket)
 
     case Accounts.remove_second_factor(user, :totp) do
       {:ok, _user} ->
@@ -313,7 +323,7 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   # --- Recovery codes ---
 
   def handle_event("regenerate_recovery_codes", _params, socket) do
-    codes = Accounts.generate_recovery_codes(sudo_user!(socket))
+    codes = Accounts.generate_recovery_codes(current_user(socket))
 
     {:noreply,
      socket
@@ -334,8 +344,10 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   end
 
   def handle_event("webauthn_registered", params, socket) do
-    user = sudo_user!(socket)
+    user = current_user(socket)
     token = socket.assigns.webauthn_challenge_token
+
+    first? = not Accounts.second_factor_enabled?(user)
 
     with {:ok, challenge} <- Goodmao2.Accounts.WebAuthnChallenges.pop(token, user.id),
          {:ok, attrs} <-
@@ -346,10 +358,15 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
              challenge
            ),
          {:ok, _cred} <- Accounts.create_webauthn_credential(user, attrs) do
+      info =
+        if sign_out_elsewhere(socket, user, first?),
+          do: gettext("Security key added. You have been signed out everywhere else."),
+          else: gettext("Security key added.")
+
       {:noreply,
        socket
        |> assign(:webauthn_challenge_token, nil)
-       |> put_flash(:info, gettext("Security key added."))
+       |> put_flash(:info, info)
        |> load_state()}
     else
       _ ->
@@ -372,7 +389,7 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
   end
 
   def handle_event("delete_key", %{"id" => id}, socket) do
-    user = sudo_user!(socket)
+    user = current_user(socket)
 
     case Accounts.remove_second_factor(user, {:webauthn, id}) do
       {:ok, _} ->
@@ -386,10 +403,25 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettings do
     end
   end
 
-  defp sudo_user!(socket) do
-    user = socket.assigns.current_scope.user
-    true = Accounts.sudo_mode?(user)
-    user
+  # Enrolling the account's *first* factor ends its other sessions: they signed in without
+  # the factor just required of every sign-in, and they may be the reason it was turned on.
+  # This browser's session stays. Returns whether anything was signed out.
+  defp sign_out_elsewhere(socket, user, true = _first?) do
+    case socket.assigns.session_token do
+      token when is_binary(token) ->
+        {:ok, tokens} = Accounts.delete_other_session_tokens(user, token)
+        Goodmao2Web.UserAuth.disconnect_sessions(tokens)
+        tokens != []
+
+      _ ->
+        false
+    end
+  end
+
+  defp sign_out_elsewhere(_socket, _user, false), do: false
+
+  defp current_user(socket) do
+    socket.assigns.current_scope.user
   end
 
   defp last_factor_message do

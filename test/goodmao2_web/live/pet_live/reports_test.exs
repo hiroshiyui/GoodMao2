@@ -26,6 +26,17 @@ defmodule Goodmao2Web.PetLive.ReportsTest do
       assert has_element?(lv, ".report-row")
     end
 
+    test "share events sent to the list page are ignored, not a crash", %{conn: conn, user: user} do
+      pet = pet_fixture(user)
+      {:ok, lv, _html} = live(conn, ~p"/pets/#{pet.id}/reports")
+
+      render_hook(lv, "share", %{"share" => %{"expires_at" => "2099-01-01T00:00"}})
+      render_hook(lv, "revoke_share", %{})
+
+      assert Process.alive?(lv.pid)
+      assert has_element?(lv, "#generate-report-form")
+    end
+
     test "a vet reader sees the list but no generate form", %{conn: conn, user: owner} do
       pet = pet_fixture(owner)
       vet = user_fixture()

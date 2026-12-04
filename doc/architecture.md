@@ -60,7 +60,8 @@ Elixir/Phoenix monolith — one server-rendered, real-time tier over Ecto + Post
   (`LogFanoutWorker` / `AnnouncementFanoutWorker`). Every change broadcasts the recomputed
   unread count over PubSub. **Web Push** (Stage 2) rides the same rows: `create/3` enqueues a
   `PushDispatchWorker` (on its own `:push` Oban queue) when VAPID is configured. `WebPush` hand-rolls RFC 8291/8188/8292 on
-  `:crypto`; `WebPush.SafeClient` is the SSRF-safe, DNS-pinned outbound client; `WebPush.VapidVault`
+  `:crypto`; `WebPush.SafeClient` is the SSRF-safe, DNS-pinned outbound client (one connection per
+  send through `WebPush.PinnedAdapter` — Req's pools are keyed per hostname and never stopped); `WebPush.VapidVault`
   encrypts the private key. Browsers subscribe via `PushSubscriptionController`; a root-scope
   `service_worker.js` shows the notification. An endpoint belongs to the *device*, so each row records the
   SHA-256 of the session token that registered it: revoking that session (log-out, or the
@@ -318,7 +319,8 @@ fixed 50-megapixel frame ceiling and truncates animated gif/webp at 600 frames.
   caller cannot access — **IDOR-hidden**.
 - **Owner invariant:** creating a pet inserts the creator's `owner` grant in the same
   transaction; revoking/demoting/time-boxing the last *permanent* owner is refused (`{:error, :last_owner}`) —
-  a time-boxed co-owner doesn't count, since it lapses on its own.
+  a time-boxed co-owner doesn't count, since it lapses on its own. A time-boxed granter cannot
+  grant beyond its own term — no permanent grant, no later expiry (`{:error, :beyond_granter_term}`).
 
 ## Deferred / future entities
 

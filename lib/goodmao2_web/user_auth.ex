@@ -374,6 +374,13 @@ defmodule Goodmao2Web.UserAuth do
       watches for the session's revocation and then redirects the page to the log-in page
       (see `disconnect_sessions/1`).
 
+    * `{:require_sudo_mode, events}` - `:require_sudo_mode`, and the sudo window re-checked
+      before each event named in `events` (or every event, given `:all`), which halts and sends
+      the user to re-authenticate. A LiveView outlives the window it was opened in; gating the
+      event here, rather than asserting inside the handler, also keeps a lapsed window from
+      crashing the process, whose crash report would log the submitted form — passwords and
+      all.
+
     * `:require_admin` - Requires the current user to be the global
       administrator (`is_admin`). Silently redirects non-admins home
       (IDOR-hidden), so it must run after `:require_authenticated`.
@@ -438,6 +445,22 @@ defmodule Goodmao2Web.UserAuth do
     end
   end
 
+  def on_mount({:require_sudo_mode, events}, params, session, socket)
+      when events == :all or is_list(events) do
+    case on_mount(:require_sudo_mode, params, session, socket) do
+      {:cont, socket} ->
+        {:cont,
+         Phoenix.LiveView.attach_hook(socket, :sudo_events, :handle_event, fn event, _p, s ->
+           if (events == :all or event in events) and not sudo?(s, -20),
+             do: {:halt, reauthenticate(s)},
+             else: {:cont, s}
+         end)}
+
+      halted ->
+        halted
+    end
+  end
+
   def on_mount(:require_admin, _params, session, socket) do
     socket = mount_current_scope(socket, session)
     user = socket.assigns.current_scope && socket.assigns.current_scope.user
@@ -459,10 +482,10 @@ defmodule Goodmao2Web.UserAuth do
   def on_mount(:require_admin_sudo, _params, _session, socket) do
     # The same windows as the account security pages: 10 minutes to open the page, 20 for
     # an event on it, so a page opened near the limit is still usable for a while.
-    if admin_sudo?(socket, -10) do
+    if sudo?(socket, -10) do
       {:cont,
        Phoenix.LiveView.attach_hook(socket, :admin_sudo, :handle_event, fn _event, _params, s ->
-         if admin_sudo?(s, -20), do: {:cont, s}, else: {:halt, reauthenticate(s)}
+         if sudo?(s, -20), do: {:cont, s}, else: {:halt, reauthenticate(s)}
        end)}
     else
       {:halt, reauthenticate(socket)}
@@ -492,7 +515,7 @@ defmodule Goodmao2Web.UserAuth do
     end
   end
 
-  defp admin_sudo?(socket, minutes) do
+  defp sudo?(socket, minutes) do
     user = socket.assigns.current_scope && socket.assigns.current_scope.user
     user && Accounts.sudo_mode?(user, minutes)
   end

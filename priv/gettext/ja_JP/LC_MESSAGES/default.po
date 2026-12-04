@@ -3273,6 +3273,7 @@ msgstr "会話が見つかりません。"
 msgid "You must log in to access this page."
 msgstr "このページにアクセスするにはログインしてください。"
 
+#: lib/goodmao2_web/controllers/user_session_controller.ex
 #: lib/goodmao2_web/user_auth.ex
 #, elixir-autogen, elixir-format
 msgid "You must re-authenticate to access this page."
@@ -3552,3 +3553,18 @@ msgstr "今月の記録はカレンダーで数えられる件数を超えてい
 #, elixir-autogen, elixir-format
 msgid "This period has more than %{max} entries. Choose a shorter period."
 msgstr "この期間の記録は %{max} 件を超えています。もっと短い期間を選んでください。"
+
+#: lib/goodmao2_web/live/user_live/two_factor_settings.ex
+#, elixir-autogen, elixir-format
+msgid "Authenticator app turned on. You have been signed out everywhere else."
+msgstr "認証アプリを有効にしました。ほかの端末ではすべてログアウトしました。"
+
+#: lib/goodmao2_web/live/user_live/two_factor_settings.ex
+#, elixir-autogen, elixir-format
+msgid "Security key added. You have been signed out everywhere else."
+msgstr "セキュリティキーを追加しました。ほかの端末ではすべてログアウトしました。"
+
+#: lib/goodmao2_web/live/pet_live/access.ex
+#, elixir-autogen, elixir-format
+msgid "Your own access to this pet ends on a set date, so any access you give must end by then too."
+msgstr "このペットへのあなたのアクセスには期限があるため、あなたが付与するアクセスもその日までに終了する必要があります。"

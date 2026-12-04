@@ -17,7 +17,7 @@ defmodule Goodmao2Web.UserLive.PasswordSettings do
   """
   use Goodmao2Web, :live_view
 
-  on_mount {Goodmao2Web.UserAuth, :require_sudo_mode}
+  on_mount {Goodmao2Web.UserAuth, {:require_sudo_mode, ~w(update_password)}}
 
   alias Goodmao2.Accounts
 
@@ -135,7 +135,6 @@ defmodule Goodmao2Web.UserLive.PasswordSettings do
 
   def handle_event("update_password", %{"user" => user_params}, socket) do
     user = socket.assigns.current_scope.user
-    true = Accounts.sudo_mode?(user)
 
     changeset =
       user

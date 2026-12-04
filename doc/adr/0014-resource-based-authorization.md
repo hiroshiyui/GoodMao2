@@ -69,7 +69,15 @@ reported as not-found.**
   expires. Because two concurrent
   revokes could each see the other owner as still-effective and both commit (write skew),
   owner-invariant mutations run inside a transaction that takes `FOR UPDATE` on the pet's
-  owner rows (`with_owner_lock/2`), serializing them.
+  owner rows (`with_owner_lock/2`), serializing them, and re-check the caller's `:manage` once
+  the lock is held.
+
+- **A time box bounds what its holder can grant.** A time-boxed co-owner holds `:manage`, so on
+  its own the rule above would not make it lapse: it could re-grant *itself* permanently (then
+  revoke the owner who time-boxed it), or make a second account of its own a permanent owner.
+  So a granter whose grant expires cannot create one that outlasts it — no permanent grant and
+  no later expiry, for any role and any grantee (`{:error, :beyond_granter_term}`). It can
+  still share within its term. *(Added 2026-12-04, from that day's security audit.)*
 
 - **The `vet` role is gated on verification.** Granting or re-granting `vet` requires the
   grantee to hold a **verified** `VetProfile` (`{:error, :vet_not_verified}` otherwise),

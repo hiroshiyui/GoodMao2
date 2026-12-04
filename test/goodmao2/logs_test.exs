@@ -39,6 +39,30 @@ defmodule Goodmao2.LogsTest do
       assert %{data: _} = errors_on(changeset)
     end
 
+    test "a text field given a list is refused, not joined past its cap", %{
+      owner: owner,
+      pet: pet
+    } do
+      long = List.duplicate(String.duplicate("A", 1_000), 100)
+
+      assert {:error, changeset} =
+               Logs.create_entry(owner, pet, %{
+                 "type" => "food",
+                 "data" => %{"amount" => "full", "food_type" => long}
+               })
+
+      assert %{data: _} = errors_on(changeset)
+
+      # A number still becomes text, and a long string is still cut at the cap.
+      assert {:ok, entry} =
+               Logs.create_entry(owner, pet, %{
+                 "type" => "food",
+                 "data" => %{"amount" => "full", "food_type" => String.duplicate("B", 500)}
+               })
+
+      assert String.length(entry.data["food_type"]) == 200
+    end
+
     test "rejects a future occurred_at", %{owner: owner, pet: pet} do
       future = DateTime.utc_now() |> DateTime.add(1, :day) |> DateTime.truncate(:second)
 

@@ -73,6 +73,16 @@ defmodule Goodmao2Web.PetLive.Access do
       {:error, :unauthorized} ->
         {:noreply, put_flash(socket, :error, gettext("You are not allowed to manage sharing."))}
 
+      {:error, :beyond_granter_term} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext(
+             "Your own access to this pet ends on a set date, so any access you give must end by then too."
+           )
+         )}
+
       {:error, %Ecto.Changeset{}} ->
         {:noreply,
          put_flash(

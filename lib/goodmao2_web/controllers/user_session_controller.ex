@@ -87,7 +87,19 @@ defmodule Goodmao2Web.UserSessionController do
 
   def update_password(conn, %{"user" => user_params}) do
     user = conn.assigns.current_scope.user
-    true = Accounts.sudo_mode?(user)
+
+    # Re-authenticate rather than raise: a page left open past the sudo window must not 500,
+    # and an exception raised here would carry the submitted passwords into its report.
+    if Accounts.sudo_mode?(user) do
+      do_update_password(conn, user, user_params)
+    else
+      conn
+      |> put_flash(:error, gettext("You must re-authenticate to access this page."))
+      |> redirect(to: ~p"/users/log-in")
+    end
+  end
+
+  defp do_update_password(conn, user, user_params) do
     current_password = user_params["current_password"]
 
     # Authoritative gate: re-verify the current password here (not only in the

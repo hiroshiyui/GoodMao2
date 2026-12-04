@@ -35,6 +35,9 @@ config :goodmao2, Goodmao2Web.Gettext,
 config :goodmao2, Goodmao2Web.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
+  # Deep-merged with each environment's `http:`. The per-frame cap is on the `/live` socket in
+  # the endpoint; this bounds a message sent as many fragments, which Phoenix cannot set.
+  http: [websocket_options: [max_fragmented_message_size: 1_000_000]],
   render_errors: [
     formats: [html: Goodmao2Web.ErrorHTML, json: Goodmao2Web.ErrorJSON],
     layout: false

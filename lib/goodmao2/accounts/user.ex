@@ -17,6 +17,11 @@ defmodule Goodmao2.Accounts.User do
   no access to pet data; that is `Pets`' resource-based grant model, with no admin backdoor.
   """
   use Ecto.Schema
+
+  @email_max_length 160
+
+  @doc "The longest email an account can have, in characters (the changeset's cap)."
+  def email_max_length, do: @email_max_length
   import Ecto.Changeset
 
   # Named by the specs in Accounts, TwoFactor and WebAuthn; Ecto.Schema defines no t/0.
@@ -193,7 +198,7 @@ defmodule Goodmao2.Accounts.User do
       |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
         message: "must have the @ sign and no spaces"
       )
-      |> validate_length(:email, max: 160)
+      |> validate_length(:email, max: @email_max_length)
 
     # "did not change" names only the caller's own address, so it holds either way; only the
     # uniqueness check (which reveals whether *another* account owns an address) is optional.

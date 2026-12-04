@@ -3277,6 +3277,7 @@ msgstr ""
 msgid "You must log in to access this page."
 msgstr ""
 
+#: lib/goodmao2_web/controllers/user_session_controller.ex
 #: lib/goodmao2_web/user_auth.ex
 #, elixir-autogen, elixir-format
 msgid "You must re-authenticate to access this page."
@@ -3555,4 +3556,19 @@ msgstr ""
 #: lib/goodmao2_web/live/pet_live/reports.ex
 #, elixir-autogen, elixir-format
 msgid "This period has more than %{max} entries. Choose a shorter period."
+msgstr ""
+
+#: lib/goodmao2_web/live/user_live/two_factor_settings.ex
+#, elixir-autogen, elixir-format
+msgid "Authenticator app turned on. You have been signed out everywhere else."
+msgstr ""
+
+#: lib/goodmao2_web/live/user_live/two_factor_settings.ex
+#, elixir-autogen, elixir-format
+msgid "Security key added. You have been signed out everywhere else."
+msgstr ""
+
+#: lib/goodmao2_web/live/pet_live/access.ex
+#, elixir-autogen, elixir-format
+msgid "Your own access to this pet ends on a set date, so any access you give must end by then too."
 msgstr ""

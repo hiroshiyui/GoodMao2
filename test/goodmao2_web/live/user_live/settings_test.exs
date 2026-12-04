@@ -129,6 +129,41 @@ defmodule Goodmao2Web.UserLive.SettingsTest do
       %{conn: log_in_user(conn, user), user: user}
     end
 
+    test "a lapsed sudo window re-authenticates without crashing or logging the password", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, lv, _html} = live(conn, ~p"/users/settings")
+      age_sudo_window(lv)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:error, {:redirect, %{to: "/users/log-in"}}} =
+                   lv
+                   |> form("#email_form", %{
+                     "user" => %{
+                       "email" => unique_user_email(),
+                       "current_password" => valid_user_password()
+                     }
+                   })
+                   |> render_submit()
+        end)
+
+      refute log =~ valid_user_password()
+      refute_enqueued(worker: EmailChangeWorker)
+      assert Accounts.get_user_by_email(user.email)
+    end
+
+    test "only the email change needs a fresh window: the profile still saves", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/users/settings")
+      age_sudo_window(lv)
+
+      assert lv
+             |> form("#profile_form", %{"user" => %{"display_name" => "Still here"}})
+             |> render_submit() =~
+               "Still here"
+    end
+
     test "updates the user email with the correct current password", %{conn: conn, user: user} do
       new_email = unique_user_email()
 
@@ -313,5 +348,17 @@ defmodule Goodmao2Web.UserLive.SettingsTest do
       assert %{"error" => message} = flash
       assert message == "You must log in to access this page."
     end
+  end
+
+  # Ages a mounted page's authentication past the 20-minute event window, as a tab left open
+  # does (time cannot pass inside a test).
+  defp age_sudo_window(lv) do
+    stale = DateTime.add(DateTime.utc_now(:second), -30, :minute)
+
+    :sys.replace_state(lv.pid, fn %{socket: socket} = state ->
+      scope = socket.assigns.current_scope
+      user = %{scope.user | authenticated_at: stale}
+      %{state | socket: Phoenix.Component.assign(socket, :current_scope, %{scope | user: user})}
+    end)
   end
 end

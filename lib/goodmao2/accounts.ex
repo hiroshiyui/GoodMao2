@@ -534,9 +534,18 @@ defmodule Goodmao2.Accounts do
      source of security pitfalls. See the "Mixing magic link and password registration" section of
      `mix help phx.gen.auth`.
   """
-  def login_user_by_magic_link(token) do
-    {:ok, query} = UserToken.verify_magic_link_token_query(token)
+  def login_user_by_magic_link(token) when is_binary(token) do
+    # A token that is not even base64url is as unknown as one that matches nothing: it must
+    # take the same "invalid link" path (and its log line), not raise a 500.
+    case UserToken.verify_magic_link_token_query(token) do
+      {:ok, query} -> login_by_magic_link_query(query)
+      :error -> {:error, :not_found}
+    end
+  end
 
+  def login_user_by_magic_link(_token), do: {:error, :not_found}
+
+  defp login_by_magic_link_query(query) do
     case Repo.one(query) do
       # Prevent session fixation attacks by disallowing magic links for unconfirmed users with password
       {%User{confirmed_at: nil, hashed_password: hash}, _token} when not is_nil(hash) ->
@@ -644,8 +653,18 @@ defmodule Goodmao2.Accounts do
   is queued either way. For an unknown address the job carries no user and sends nothing (and
   the address itself is never stored). Skipping both for an unknown address made a registered
   one measurably slower to answer — a timing membership oracle. Always `:ok`.
+
+  An address longer than any account's can have — more bytes than `User.email_max_length/0`
+  characters can take in UTF-8 — is dropped without either: it cannot match an account, so skipping the work reveals nothing, and an
+  anonymous caller must not be able to make the limiter or a job hold megabytes of it.
   """
-  def request_login_link_for_email(email, user \\ :lookup) when is_binary(email) do
+  def request_login_link_for_email(email, user \\ :lookup)
+
+  def request_login_link_for_email(email, _user)
+      when is_binary(email) and byte_size(email) > unquote(User.email_max_length() * 4),
+      do: :ok
+
+  def request_login_link_for_email(email, user) when is_binary(email) do
     user = if user == :lookup, do: get_user_by_email(email), else: user
 
     if Goodmao2.Accounts.RegistrationRateLimiter.check(email) == :ok do
@@ -735,6 +754,36 @@ defmodule Goodmao2.Accounts do
               ),
               to: WebAuthn,
               as: :finish_authentication
+
+  @doc """
+  Whether `user` has any second factor enrolled now (TOTP or a security key), read fresh.
+  """
+  def second_factor_enabled?(%User{id: user_id}) do
+    user = get_user!(user_id)
+    totp_enabled?(user) or WebAuthn.webauthn_enabled?(user)
+  end
+
+  @doc """
+  Ends every other session of `user`: deletes all of its session tokens except `keep_token`
+  and returns the deleted ones, for `Goodmao2Web.UserAuth.disconnect_sessions/1`.
+
+  Called when a first second factor is enrolled. The account's other sessions signed in without
+  the factor the user has just required, and enrolling is what someone who suspects a stolen
+  session does — so those sessions must sign in again, through the challenge. Unlike a
+  password change, the emailed single-use tokens stay: they reach only the account's inbox.
+  """
+  def delete_other_session_tokens(%User{id: user_id}, keep_token) when is_binary(keep_token) do
+    Repo.transact(fn ->
+      tokens =
+        Repo.all(
+          from t in UserToken,
+            where: t.user_id == ^user_id and t.context == "session" and t.token != ^keep_token
+        )
+
+      Repo.delete_all(from(t in UserToken, where: t.id in ^Enum.map(tokens, & &1.id)))
+      {:ok, tokens}
+    end)
+  end
 
   @doc """
   Returns true if `user` may safely remove the given second factor.

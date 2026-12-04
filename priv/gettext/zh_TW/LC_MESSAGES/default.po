@@ -3273,6 +3273,7 @@ msgstr "找不到對話。"
 msgid "You must log in to access this page."
 msgstr "請先登入才能存取此頁面。"
 
+#: lib/goodmao2_web/controllers/user_session_controller.ex
 #: lib/goodmao2_web/user_auth.ex
 #, elixir-autogen, elixir-format
 msgid "You must re-authenticate to access this page."
@@ -3552,3 +3553,18 @@ msgstr "本月的紀錄超過日曆可統計的數量，最早幾天顯示的筆
 #, elixir-autogen, elixir-format
 msgid "This period has more than %{max} entries. Choose a shorter period."
 msgstr "此期間的紀錄超過 %{max} 筆，請選擇較短的期間。"
+
+#: lib/goodmao2_web/live/user_live/two_factor_settings.ex
+#, elixir-autogen, elixir-format
+msgid "Authenticator app turned on. You have been signed out everywhere else."
+msgstr "已啟用驗證器 App。其他裝置上的工作階段已全部登出。"
+
+#: lib/goodmao2_web/live/user_live/two_factor_settings.ex
+#, elixir-autogen, elixir-format
+msgid "Security key added. You have been signed out everywhere else."
+msgstr "已新增安全金鑰。其他裝置上的工作階段已全部登出。"
+
+#: lib/goodmao2_web/live/pet_live/access.ex
+#, elixir-autogen, elixir-format
+msgid "Your own access to this pet ends on a set date, so any access you give must end by then too."
+msgstr "你對這隻寵物的存取權有到期日，因此你授予的任何存取權也必須在那之前到期。"

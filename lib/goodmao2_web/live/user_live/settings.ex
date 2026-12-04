@@ -1,7 +1,7 @@
 defmodule Goodmao2Web.UserLive.Settings do
   use Goodmao2Web, :live_view
 
-  on_mount {Goodmao2Web.UserAuth, :require_sudo_mode}
+  on_mount {Goodmao2Web.UserAuth, {:require_sudo_mode, ~w(update_email)}}
 
   alias Goodmao2.Accounts
   alias Goodmao2.Media
@@ -335,7 +335,6 @@ defmodule Goodmao2Web.UserLive.Settings do
     %{"user" => user_params} = params
     current_password = user_params["current_password"]
     user = socket.assigns.current_scope.user
-    true = Accounts.sudo_mode?(user)
 
     # No uniqueness check here: "has already been taken" would tell any signed-in account
     # whether an address is registered, unmetered. The answer is the same either way, and

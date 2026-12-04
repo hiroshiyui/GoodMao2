@@ -55,6 +55,33 @@ defmodule Goodmao2Web.UserLive.PasswordSettingsTest do
     end
   end
 
+  describe "sudo window lapsing while the page is open" do
+    test "re-authenticates without crashing or logging the passwords", %{conn: conn} do
+      user = set_password(user_fixture())
+      {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/settings/password")
+      age_sudo_window(lv)
+      new_password = "a never logged new password"
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:error, {:redirect, %{to: "/users/log-in"}}} =
+                   lv
+                   |> form("#password_form", %{
+                     "user" => %{
+                       "current_password" => valid_user_password(),
+                       "password" => new_password,
+                       "password_confirmation" => new_password
+                     }
+                   })
+                   |> render_submit()
+        end)
+
+      refute log =~ valid_user_password()
+      refute log =~ new_password
+      assert Accounts.get_user_by_email_and_password(user.email, valid_user_password())
+    end
+  end
+
   describe "set password (account has none)" do
     setup %{conn: conn} do
       user = user_fixture()
@@ -182,5 +209,17 @@ defmodule Goodmao2Web.UserLive.PasswordSettingsTest do
       assert result =~ "should be at least 12 character(s)"
       assert result =~ "does not match password"
     end
+  end
+
+  # Ages a mounted page's authentication past the 20-minute event window, as a tab left open
+  # does (time cannot pass inside a test).
+  defp age_sudo_window(lv) do
+    stale = DateTime.add(DateTime.utc_now(:second), -30, :minute)
+
+    :sys.replace_state(lv.pid, fn %{socket: socket} = state ->
+      scope = socket.assigns.current_scope
+      user = %{scope.user | authenticated_at: stale}
+      %{state | socket: Phoenix.Component.assign(socket, :current_scope, %{scope | user: user})}
+    end)
   end
 end
