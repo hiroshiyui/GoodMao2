@@ -8,6 +8,46 @@ skill).
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-14
+
+Dependency patch release for 17 advisories reported by `mix hex.audit` (`mix deps.audit`
+reports none of them), plus an Erlang/OTP minor release. No migration and no configuration
+change.
+
+**Upgrade notes.**
+
+- **The Erlang/OTP pin moves from 29.1.3 to 29.2.** The build host must have it installed
+  before this release is deployed: re-run the provisioning playbook first (`--tags elixir` is
+  enough), because the deploy preflight refuses a runtime the server lacks. Elixir stays at
+  1.20.5-otp-29.
+
+### Security
+
+- **Mint 1.12.0** (one CRITICAL, one HIGH, five MEDIUM). The CRITICAL one, EEF-CVE-2026-144982,
+  matters here: Mint's default `partial_chain` handler could accept a server's own certificate
+  as a trust anchor, skipping the hostname check, and `WebPush.PinnedAdapter`, the client that
+  connects to push endpoints the browser names, used that default. The HIGH one,
+  EEF-CVE-2026-140329, let a hostile HTTP/2 server exhaust client memory with `CONTINUATION`
+  frames. The others are CPU and blocking denials of service from a malicious server. Mint now
+  also sets a 30 s default `send_timeout`.
+- **LiveView 1.2.16** (EEF-CVE-2026-144442). An XSS in `Phoenix.Component.dynamic_tag/1` through
+  the tag name. GoodMao never calls `dynamic_tag`.
+- **hpax 1.1.1** (EEF-CVE-2026-129527, -139970, -144493). An HPACK table leak of
+  `:never_store` header values, plus CPU and memory growth, in both Bandit (server) and Mint
+  (client).
+- **Decimal 3.2.1** (EEF-CVE-2026-137152). A denial of service in `Decimal.parse/1`.
+- **yaml_elixir 2.13.1** (EEF-CVE-2026-140436, dev/test only through mix_audit). A memory
+  blowup from alias expansion.
+- **Phoenix 1.8.18**, required by LiveView 1.2.16, which also fixes excessive memory use when
+  decoding socket messages (CVE-2026-121807).
+- **Erlang/OTP 29.2.**
+
+### Changed
+
+- Bandit 1.16.0, Plug 1.20.6 and WebSock 0.5.4, all required by the LiveView and Phoenix bumps.
+- wax_ 0.7.2, phoenix_ecto 4.7.1, and Swoosh 1.31.1 (hackney 4.13.3, h2 0.20.0, quic 3.4.0,
+  ranch 2.5.0, webtransport 0.5.16).
+
 ## [1.7.4] - 2026-12-04
 
 Security patch release: the fixes from the 2026-12-04 project-wide security audit (three Major
