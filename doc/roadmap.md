@@ -11,7 +11,7 @@ file tracks what's done, what's open, and what was ruled out. Implementation det
 entries here stay short.
 
 **Where things stand:** [v1.0.0](#milestone-v100) shipped on 2026-07-23 and is live at
-[goodmao.tw](https://goodmao.tw). The latest release is **v1.7.4** (2026-12-04), and main carries
+[goodmao.tw](https://goodmao.tw). The latest release is **v1.7.5** (2026-12-14), and main carries
 nothing unreleased. The
 [releases since v1.0.0](#releases-since-v100) were mostly hardening: project-wide reviews, a
 security audit, browser-driven tests, a runtime upgrade, the Baudrate comparison, and a run of
@@ -209,6 +209,7 @@ The [changelog](../CHANGELOG.md) has the detail.
 | 1.7.2 | 11-22 | Security headers on the responses no pipeline hardened, found on the live site: unmatched-path 404s and `/health` carried only HSTS, and media redirects and 404s allowed same-origin framing. One endpoint plug, `Plugs.BaselineSecurityHeaders`, fixes both.
 | 1.7.3 | 11-25 | Advisory patches: db_connection 2.10.3 (HIGH, found by `hex.audit` only) and Erlang/OTP 29.1.3. Also bcrypt_elixir 4.0.0 (drops comeonin) and postgrex 0.23.0. |
 | 1.7.4 | 12-04 | Security audit: passwords no longer reach the error log when a sudo window lapses; no permanent Finch pool per push hostname; the magic-link limiter keys on a digest; a time-boxed owner cannot outlast its term; a first second factor signs out other sessions; pushes re-check access when sent; 1 MB socket frames. ecto_sql 3.15, Rust 1.100.1, rustler crate 0.39, daisyUI 5.8.3. |
+| 1.7.5 | 12-14 | Advisory patches found by `hex.audit` only: Mint 1.12.0 (CRITICAL — its default `partial_chain` skipped the hostname check, which the Web Push client used), LiveView 1.2.16 (`dynamic_tag/1` XSS), hpax 1.1.1, Decimal 3.2.1, yaml_elixir 2.13.1 (dev/test), Phoenix 1.8.18. Erlang/OTP 29.2, Bandit 1.16.0. |
 
 > **What the reviews taught, as classes of bug.** These come from the 2026-08-03 review (1.2.1),
 > the 2026-09-18 audit (1.3.0), the 2026-09-28 Baudrate comparison and the 2026-11-03 review.
