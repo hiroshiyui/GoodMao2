@@ -89,6 +89,10 @@ defmodule Goodmao2.MixProject do
       {:gen_smtp, "~> 1.0"},
       {:oban, "~> 2.19"},
       {:req, "~> 0.5"},
+      # Web Push's `PinnedAdapter` speaks Mint directly, so it is a dependency of ours, not
+      # only Req's. 1.12 is the floor: 1.11 let a trust-store end-entity certificate anchor
+      # a path and skip the hostname check (CVE-2026-144982), plus six DoS fixes.
+      {:mint, "~> 1.12"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},

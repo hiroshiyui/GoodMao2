@@ -56,13 +56,24 @@ defmodule Goodmao2.Notifications.WebPush.PinnedAdapter do
     transport_opts =
       case scheme do
         # Peer verification is Mint's default, but a dependency default is not a contract:
-        # state it, so a future client change cannot silently downgrade it.
+        # state it, so a future client change cannot silently downgrade it. That goes for the
+        # whole rule, not only `verify_peer`: which certificate may anchor the path, and what
+        # it is checked against.
+        #
+        # `partial_chain` is OTP's own default. Mint replaces it with a handler that accepts
+        # any certificate in the store as an anchor, and up to 1.11 that included the peer's
+        # own certificate, which skipped the hostname check (CVE-2026-144982). The store here
+        # is the OS's root CAs, so every real chain reaches a root and needs no partial chain.
         :https ->
           [
             timeout: @connect_timeout,
             verify: :verify_peer,
             cacerts: :public_key.cacerts_get(),
-            server_name_indication: String.to_charlist(hostname)
+            partial_chain: fn _chain -> :unknown_ca end,
+            server_name_indication: String.to_charlist(hostname),
+            customize_hostname_check: [
+              match_fun: :public_key.pkix_verify_hostname_match_fun(:https)
+            ]
           ]
 
         :http ->

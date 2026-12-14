@@ -247,7 +247,9 @@ each described below; the web layer is thin LiveViews that call them.
   (private-range denylist incl. IPv4-mapped/NAT64) validating the browser-supplied `endpoint`
   at storage *and* send time, and **unpooled** — one connection per send through
   `WebPush.PinnedAdapter`, since Req keys a never-stopped pool (and atom) per hostname and the
-  hostname is browser-supplied; `WebPush.VapidVault` AES-256-GCM-encrypts the VAPID private key
+  hostname is browser-supplied. The adapter states its whole TLS rule (`verify_peer`, the OS
+  store, OTP's `partial_chain`, the HTTPS hostname match) rather than inherit Mint's, whose
+  default handler skipped the hostname check before 1.12; `WebPush.VapidVault` AES-256-GCM-encrypts the VAPID private key
   (keyed off `SECRET_KEY_BASE`). Browsers subscribe via `PushSubscriptionController`
   (`/api/push-subscriptions`, CSRF + rate-limited, **at most 10 live per user** — registering past
   that retires the least-recently refreshed). Push jobs run on their own **`:push` Oban queue**

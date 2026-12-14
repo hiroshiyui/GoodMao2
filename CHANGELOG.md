@@ -8,6 +8,17 @@ skill).
 
 ## [Unreleased]
 
+### Security
+
+- **Web Push's TLS rule is stated in full, not inherited from Mint.** `WebPush.PinnedAdapter`
+  already named `verify_peer` and the OS trust store. It now also names OTP's own
+  `partial_chain` default, so a path must end at a trusted root, and the HTTPS hostname match.
+  Mint's replacement handler is what let a server's own certificate anchor a path and skip the
+  hostname check up to 1.11 (CVE-2026-144982, fixed for this release by 1.12.0 in v1.7.5).
+  Mint is now a direct dependency at `~> 1.12`, since the adapter calls it directly. TLS tests
+  against a real server cover a matching chain, a wrong name, a server certificate in the
+  trust store, and an intermediate alone in the trust store.
+
 ## [1.7.5] - 2026-12-14
 
 Dependency patch release for 17 advisories reported by `mix hex.audit` (`mix deps.audit`
