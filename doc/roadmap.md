@@ -12,7 +12,8 @@ entries here stay short.
 
 **Where things stand:** [v1.0.0](#milestone-v100) shipped on 2026-07-23 and is live at
 [goodmao.tw](https://goodmao.tw). The latest release is **v1.7.5** (2026-12-14), and main carries
-nothing unreleased. The
+one unreleased change: the Web Push client states its whole TLS rule rather than inherit
+Mint's. The
 [releases since v1.0.0](#releases-since-v100) were mostly hardening: project-wide reviews, a
 security audit, browser-driven tests, a runtime upgrade, the Baudrate comparison, and a run of
 advisory patches. The open work is in two lists:
