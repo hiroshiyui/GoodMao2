@@ -8,6 +8,11 @@ skill).
 
 ## [Unreleased]
 
+## [1.7.6] - 2026-12-14
+
+Hardening patch release for the Web Push client's TLS verification. No migration, no
+configuration change and no runtime change.
+
 ### Security
 
 - **Web Push's TLS rule is stated in full, not inherited from Mint.** `WebPush.PinnedAdapter`
