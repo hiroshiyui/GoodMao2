@@ -4,7 +4,7 @@ defmodule Goodmao2.MixProject do
   def project do
     [
       app: :goodmao2,
-      version: "1.7.6",
+      version: "1.7.7",
       elixir: "~> 1.20",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,

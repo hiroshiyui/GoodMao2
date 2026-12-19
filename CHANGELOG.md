@@ -8,6 +8,34 @@ skill).
 
 ## [Unreleased]
 
+## [1.7.7] - 2026-12-20
+
+Dependency patch release for five advisories reported by `mix hex.audit` (`mix deps.audit`
+reports none of them), including a retired Postgrex release. No migration, no configuration
+change and no runtime change.
+
+### Security
+
+- **Postgrex 0.23.1**, replacing the retired 0.23.0. EEF-CVE-2026-151446 (HIGH): Postgrex
+  accepted `AuthenticationOk` without the SCRAM server signature when channel binding was
+  required. Production authenticates with SCRAM to `localhost` without TLS, so it never
+  requires channel binding and was not exposed. EEF-CVE-2026-139965 (LOW): CPU exhaustion
+  from a large decimal exponent when encoding a numeric.
+- **LiveView 1.2.18** (one HIGH, one MEDIUM, one LOW). EEF-CVE-2026-134907 (HIGH): quadratic
+  upload-entry registration in `Phoenix.LiveView.UploadConfig` let a client exhaust CPU and
+  memory. That code serves every pet, media and avatar upload here. EEF-CVE-2026-147458
+  (MEDIUM): swapping the session and static tokens skipped a `live_session`'s `on_mount`
+  hooks, which is where GoodMao's authentication, admin and sudo gates run.
+  EEF-CVE-2026-144882 (LOW): a client-supplied sticky join parameter skipped shutdown on
+  `push_navigate/2`.
+
+### Changed
+
+- Phoenix 1.8.19, required by LiveView 1.2.18; Mint 1.12.1, the Web Push client's HTTP layer.
+- Oban 2.24.3, lazy_html 0.1.17 (test only), and the rustler crate's `inventory` 0.3.27.
+- Sobelow 0.20.0 (dev/test). It prints nothing on a clean scan, where 0.19 printed a banner
+  and "SCAN COMPLETE". A planted finding confirmed it still scans and still fails the gate.
+
 ## [1.7.6] - 2026-12-14
 
 Hardening patch release for the Web Push client's TLS verification. No migration, no
