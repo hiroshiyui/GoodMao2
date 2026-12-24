@@ -3568,3 +3568,8 @@ msgstr "已新增安全金鑰。你在其他裝置與瀏覽器上的登入都已
 #, elixir-autogen, elixir-format
 msgid "Your own access to this pet ends on %{date}, so any access you give must end by then too."
 msgstr "你對這隻寵物的存取權將於 %{date} 到期，因此你授予的任何存取權也必須在那之前到期。"
+
+#: lib/goodmao2_web/live/pet_live/medications.ex
+#, elixir-autogen, elixir-format
+msgid "This pet already has the maximum of %{max} medication schedules."
+msgstr "這隻寵物的用藥排程已達 %{max} 個的上限。"

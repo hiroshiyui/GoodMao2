@@ -31,12 +31,16 @@ defmodule Goodmao2.Medications.Schedule do
     timestamps(type: :utc_datetime)
   end
 
+  # Each dose time becomes a stored slot, a bell and a phone push per caretaker, every dosing
+  # day. Hourly dosing is already past any real plan.
+  @max_times_per_day 24
+
   @doc """
   Changeset for creating or editing a schedule.
 
   `timezone` defaults to the caller's active zone at the LiveView boundary; both `timezone` and
-  each `times_of_day` entry are validated, and `end_date` (when present) must not precede
-  `start_date`.
+  each `times_of_day` entry are validated, a day holds at most 24 dose times, and `end_date`
+  (when present) must not precede `start_date`.
   """
   def changeset(schedule, attrs) do
     schedule
@@ -65,6 +69,7 @@ defmodule Goodmao2.Medications.Schedule do
     |> validate_length(:notes, max: 2000)
     |> validate_number(:interval_days, greater_than_or_equal_to: 1, less_than_or_equal_to: 365)
     |> validate_at_least_one_time()
+    |> validate_length(:times_of_day, max: @max_times_per_day)
     |> validate_timezone()
     |> validate_date_order()
   end

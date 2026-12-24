@@ -472,4 +472,75 @@ defmodule Goodmao2.MedicationsTest do
              ) == 0
     end
   end
+
+  describe "one schedule cannot stop the sweep for everyone" do
+    test "the number of dose times per day is capped", %{owner: owner, pet: pet} do
+      times = for n <- 0..24, do: Time.add(~T[00:00:00], n * 60)
+
+      assert {:error, changeset} =
+               Medications.create_schedule(
+                 owner,
+                 pet,
+                 valid_schedule_attributes(%{"times_of_day" => times})
+               )
+
+      assert %{times_of_day: ["should have at most 24 item(s)"]} = errors_on(changeset)
+
+      schedule = medication_schedule_fixture(owner, pet)
+
+      assert {:error, %Ecto.Changeset{}} =
+               Medications.update_schedule(owner, pet, schedule, %{"times_of_day" => times})
+
+      assert {:ok, _} =
+               Medications.create_schedule(
+                 owner,
+                 pet,
+                 valid_schedule_attributes(%{"times_of_day" => Enum.take(times, 24)})
+               )
+    end
+
+    test "a schedule that raises is logged and skipped, not fatal", %{
+      owner: owner,
+      pet: pet
+    } do
+      # Written past the changeset, so that materializing it raises. (Too many slots for one
+      # INSERT raises too, but drops the connection, and the sandbox's data with it.)
+      broken = medication_schedule_fixture(owner, pet)
+      Repo.update!(Ecto.Changeset.change(broken, interval_days: 0))
+
+      other = regular_user_fixture()
+      healthy = medication_schedule_fixture(other, pet_fixture(other))
+      Repo.delete_all(Dose)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert :ok = Medications.materialize_due_doses()
+        end)
+
+      assert log =~ "schedule_id=#{broken.id}"
+      assert Repo.exists?(from d in Dose, where: d.schedule_id == ^healthy.id)
+    end
+  end
+
+  describe "schedules per pet" do
+    test "are capped, counting live ones only", %{owner: owner, pet: pet} do
+      first = medication_schedule_fixture(owner, pet)
+      for _ <- 2..Medications.max_schedules(), do: medication_schedule_fixture(owner, pet)
+
+      assert {:error, :schedule_limit} =
+               Medications.create_schedule(owner, pet, valid_schedule_attributes())
+
+      # The cap is per pet, and deleting one makes room.
+      assert {:ok, _} =
+               Medications.create_schedule(
+                 owner,
+                 pet_fixture(owner),
+                 valid_schedule_attributes()
+               )
+
+      {:ok, _} = Medications.delete_schedule(owner, pet, first)
+
+      assert {:ok, _} = Medications.create_schedule(owner, pet, valid_schedule_attributes())
+    end
+  end
 end

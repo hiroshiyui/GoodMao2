@@ -613,6 +613,11 @@ defmodule Goodmao2Web.Helpers do
       nil ->
         nil
 
+      # Too large to convert without overflowing a float; passed on as entered for
+      # `LogEntry.changeset/2` to refuse as out of range.
+      n when abs(n) > 1.0e12 ->
+        n
+
       n ->
         grams =
           case unit do

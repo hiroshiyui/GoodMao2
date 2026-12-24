@@ -3572,3 +3572,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Your own access to this pet ends on %{date}, so any access you give must end by then too."
 msgstr ""
+
+#: lib/goodmao2_web/live/pet_live/medications.ex
+#, elixir-autogen, elixir-format
+msgid "This pet already has the maximum of %{max} medication schedules."
+msgstr ""

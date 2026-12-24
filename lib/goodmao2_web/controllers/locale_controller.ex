@@ -28,11 +28,13 @@ defmodule Goodmao2Web.LocaleController do
     redirect(conn, to: referer_path(conn))
   end
 
-  # Only ever redirect to a path on our own host (never an absolute/off-site URL).
+  # Only ever redirect to a path on our own host (never an absolute/off-site URL). A path such as
+  # `//host` or `/\host` is one a browser reads as another site, so `redirect/2` raises on it.
   defp referer_path(conn) do
     with [referer] <- get_req_header(conn, "referer"),
          %URI{host: host, path: path} when is_binary(path) <- URI.parse(referer),
-         true <- host == conn.host do
+         true <- host == conn.host,
+         true <- path =~ ~r{\A/(?!/)[^\\\x00-\x20]*\z} do
       path
     else
       _ -> ~p"/"

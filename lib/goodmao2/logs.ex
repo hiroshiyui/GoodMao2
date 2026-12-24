@@ -470,20 +470,20 @@ defmodule Goodmao2.Logs do
 
   History follows the entry (ADR-0009): the same read authorization as the entry itself —
   any effective grant, plus the private-entry rule and hidden-history existence-hiding.
-  Returns `[]` when the caller can't read the entry.
+  Returns `[]` when the caller can't read the entry — decided on the entry as it is now, since
+  the caller's struct may predate a narrowing or a deletion.
   """
-  def list_revisions(%User{} = user, %Pet{} = pet, %LogEntry{} = entry) do
-    role = Pets.effective_role(pet, user)
+  def list_revisions(%User{} = user, %Pet{} = pet, %LogEntry{id: id}) do
+    case get_entry(user, pet, id) do
+      nil ->
+        []
 
-    if entry.pet_id != pet.id or unreadable?(pet, user) or
-         not can_view_entry?(entry, user.id, role) do
-      []
-    else
-      Repo.all(
-        from r in LogEntryRevision,
-          where: r.log_entry_id == ^entry.id,
-          order_by: [desc: r.inserted_at, desc: r.id]
-      )
+      %LogEntry{} ->
+        Repo.all(
+          from r in LogEntryRevision,
+            where: r.log_entry_id == ^id,
+            order_by: [desc: r.inserted_at, desc: r.id]
+        )
     end
   end
 

@@ -3568,3 +3568,8 @@ msgstr "セキュリティキーを追加しました。ほかの端末やブラ
 #, elixir-autogen, elixir-format
 msgid "Your own access to this pet ends on %{date}, so any access you give must end by then too."
 msgstr "このペットへのご自身のアクセスは %{date} に終了するため、付与するアクセスもその日までに終了するよう設定してください。"
+
+#: lib/goodmao2_web/live/pet_live/medications.ex
+#, elixir-autogen, elixir-format
+msgid "This pet already has the maximum of %{max} medication schedules."
+msgstr "このペットの投薬スケジュールは、すでに上限の %{max} 件に達しています。"

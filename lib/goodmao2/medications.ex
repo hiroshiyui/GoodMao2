@@ -22,6 +22,8 @@ defmodule Goodmao2.Medications do
   """
   import Ecto.Query, warn: false
 
+  require Logger
+
   alias Goodmao2.Repo
   alias Goodmao2.Pets
   alias Goodmao2.Pets.Pet
@@ -36,7 +38,14 @@ defmodule Goodmao2.Medications do
   # A pending dose is marked `missed` once it is this many hours past due with no action.
   @missed_grace_hours 2
 
+  # Live schedules one pet may hold, paused ones included. Every one of them is swept, and its
+  # doses paged to each caretaker, so the total needs a bound as well as each schedule.
+  @max_schedules 50
+
   ## Schedules
+
+  @doc "The most live schedules one pet may hold."
+  def max_schedules, do: @max_schedules
 
   @doc "Lists a pet's live schedules (newest first). Requires `:read`; `[]` if not permitted."
   def list_schedules(%User{} = user, %Pet{} = pet) do
@@ -99,6 +108,7 @@ defmodule Goodmao2.Medications do
 
   @doc """
   Creates a schedule for a pet and materializes its upcoming dose slots. Requires `:write`.
+  `{:error, :schedule_limit}` once the pet holds `max_schedules/0` live ones.
   """
   def create_schedule(%User{} = user, %Pet{} = pet, attrs) do
     with :ok <- authorize(pet, user, :write) do
@@ -108,11 +118,27 @@ defmodule Goodmao2.Medications do
         %Schedule{created_by_user_id: user.id}
         |> Schedule.changeset(attrs)
 
-      with {:ok, schedule} <- Repo.insert(changeset) do
-        materialize_doses(schedule)
-        {:ok, schedule}
-      end
+      Repo.transact(fn ->
+        with :ok <- check_schedule_limit(pet),
+             {:ok, schedule} <- Repo.insert(changeset) do
+          materialize_doses(schedule)
+          {:ok, schedule}
+        end
+      end)
     end
+  end
+
+  # Counted under the pet's row lock, so parallel creates cannot all pass at "limit - 1".
+  defp check_schedule_limit(%Pet{id: pet_id}) do
+    Repo.one(from p in Pet, where: p.id == ^pet_id, select: p.id, lock: "FOR UPDATE")
+
+    live =
+      Repo.aggregate(
+        from(s in Schedule, where: s.pet_id == ^pet_id and is_nil(s.deleted_at)),
+        :count
+      )
+
+    if live < @max_schedules, do: :ok, else: {:error, :schedule_limit}
   end
 
   @doc """
@@ -195,6 +221,9 @@ defmodule Goodmao2.Medications do
   @doc """
   Materializes upcoming dose slots for every live, active schedule of a pet still in care.
   Returns `:ok`. A pet whose care has ended (passed away, rehomed, lost) gets no new slots.
+
+  Each schedule stands alone: one that raises is logged and skipped. This sweep runs ahead of the
+  reminders in the same job, so letting it raise would silence them for every pet on the site.
   """
   def materialize_due_doses do
     Repo.all(
@@ -204,9 +233,19 @@ defmodule Goodmao2.Medications do
         where: s.active == true and is_nil(s.deleted_at),
         where: p.lifecycle_status == "active"
     )
-    |> Enum.each(&materialize_doses/1)
+    |> Enum.each(&materialize_or_skip/1)
 
     :ok
+  end
+
+  defp materialize_or_skip(%Schedule{} = schedule) do
+    materialize_doses(schedule)
+  rescue
+    # Only the exception's name: its message may quote the schedule's (health) data.
+    error ->
+      Logger.error(
+        "medications.materialize_failed schedule_id=#{schedule.id} error=#{inspect(error.__struct__)}"
+      )
   end
 
   @doc """

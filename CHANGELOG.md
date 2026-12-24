@@ -8,6 +8,33 @@ skill).
 
 ## [Unreleased]
 
+### Security
+
+- **One user's medication schedule can no longer stop every pet's reminders.** A schedule took
+  any number of dose times, and one with enough of them made the slot sweep raise. The reminders
+  run after that sweep in the same job, so they stopped site-wide. A schedule now holds at most
+  24 dose times a day and a pet at most 50 schedules, and the sweep logs and skips a schedule
+  that raises (`medications.materialize_failed`).
+- **An oversized number in a log entry can no longer make a pet's page unopenable.** Every
+  numeric field is now limited to 0–1,000,000. A weight too large for a float used to be stored,
+  then raised on each render for every caretaker of a pet weighed in kilograms or pounds.
+- **Production listens on `127.0.0.1` only.** It bound every interface, so only the firewall kept
+  clients from reaching the app without nginx and setting the `X-Forwarded-*` headers it trusts.
+- An entry's revision history is authorized on the entry as it is now, not on the copy the caller
+  holds, which may predate its narrowing to `private` or its deletion.
+- Switching language from a page whose path starts with `//` goes home instead of raising a 500.
+- **Plug 1.21.0.** EEF-CVE-2026-155471 (LOW): uploaded temp files were readable by every local
+  user. The production unit's private `/tmp` and `UMask=0077` already prevented that.
+- **hackney 4.15.0** (test only): EEF-CVE-2026-150083, EEF-CVE-2026-147783 and
+  EEF-CVE-2026-141131, all HIGH. It is absent from the production build.
+
+### Changed
+
+- **Erlang/OTP 29.2.1** (bug fixes in erts, kernel and ssl). Provision it on the server before
+  deploying: the deploy preflight refuses a runtime the server lacks.
+- **Rust 1.101.0** for the NIF crate, and its `libc` 0.2.192.
+- Swoosh 1.32.0; Tesla 1.23.0 and HTTPoison 3.0.1 (neither is in the production build).
+
 ## [1.7.7] - 2026-12-20
 
 Dependency patch release for five advisories reported by `mix hex.audit` (`mix deps.audit`

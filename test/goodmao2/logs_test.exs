@@ -765,4 +765,72 @@ defmodule Goodmao2.LogsTest do
                {:error, :edit_limit}
     end
   end
+
+  describe "numeric payload bounds" do
+    # A number too large for a float is valid JSON and valid `jsonb`, but raises when a page
+    # divides it, which would leave the pet's page unopenable for every caretaker.
+    test "an out-of-range number is refused for every numeric field" do
+      owner = Goodmao2.AccountsFixtures.regular_user_fixture()
+      pet = Goodmao2.PetsFixtures.pet_fixture(owner)
+
+      for {type, field, base} <- [
+            {"weight", "weight_grams", %{}},
+            {"vomit", "count", %{}},
+            {"energy", "level", %{}},
+            {"symptom", "severity", %{"symptom" => "Sneezing"}},
+            {"food", "portion_grams", %{"amount" => "full"}},
+            {"water", "volume_ml", %{"amount" => "low"}}
+          ],
+          bad <- [String.duplicate("9", 400), "1e300", "-1", 1_000_001] do
+        attrs = %{"type" => type, "data" => Map.put(base, field, bad)}
+
+        assert {:error, %Ecto.Changeset{errors: errors}} =
+                 Goodmao2.Logs.create_entry(owner, pet, attrs)
+
+        assert {message, _} = errors[:data]
+        assert message == "#{field} is out of range"
+      end
+    end
+
+    test "ordinary values, including the bounds, are still accepted" do
+      owner = Goodmao2.AccountsFixtures.regular_user_fixture()
+      pet = Goodmao2.PetsFixtures.pet_fixture(owner)
+
+      for grams <- ["0", "4200", "4200.5", 1_000_000] do
+        assert {:ok, _} =
+                 Goodmao2.Logs.create_entry(owner, pet, %{
+                   "type" => "weight",
+                   "data" => %{"weight_grams" => grams}
+                 })
+      end
+    end
+  end
+
+  describe "list_revisions/3 with a stale entry" do
+    setup do
+      owner = Goodmao2.AccountsFixtures.regular_user_fixture()
+      viewer = Goodmao2.AccountsFixtures.regular_user_fixture()
+      pet = Goodmao2.PetsFixtures.pet_fixture(owner)
+      Goodmao2.PetsFixtures.grant_fixture(pet, owner, viewer, "viewer")
+
+      attrs = %{"type" => "water", "data" => %{"amount" => "low"}, "visibility" => "limited"}
+      {:ok, entry} = Goodmao2.Logs.create_entry(owner, pet, attrs)
+      {:ok, stale} = Goodmao2.Logs.update_entry(owner, pet, entry, %{"note" => "edited"})
+      assert [_] = Goodmao2.Logs.list_revisions(viewer, pet, stale)
+
+      %{owner: owner, viewer: viewer, pet: pet, stale: stale}
+    end
+
+    test "narrowed to private since: hidden from a viewer", ctx do
+      {:ok, _} =
+        Goodmao2.Logs.update_entry(ctx.owner, ctx.pet, ctx.stale, %{"visibility" => "private"})
+
+      assert Goodmao2.Logs.list_revisions(ctx.viewer, ctx.pet, ctx.stale) == []
+    end
+
+    test "deleted since: hidden from everyone", ctx do
+      {:ok, _} = Goodmao2.Logs.delete_entry(ctx.owner, ctx.pet, ctx.stale)
+      assert Goodmao2.Logs.list_revisions(ctx.owner, ctx.pet, ctx.stale) == []
+    end
+  end
 end

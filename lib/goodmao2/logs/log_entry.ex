@@ -206,6 +206,12 @@ defmodule Goodmao2.Logs.LogEntry do
     end
   end
 
+  # Every numeric field shares one range, far past any real reading (1 000 kg in grams). It is a
+  # safety bound, not a clinical one: JSON and `jsonb` hold numbers no float can, and a stored one
+  # raises wherever a page divides it — so one caretaker's entry would leave the pet's page
+  # unopenable for all of them.
+  @number_range 0..1_000_000
+
   defp sanitize(data, spec) do
     enums = Map.get(spec, :enums, %{})
     strings = Map.get(spec, :strings, [])
@@ -241,9 +247,17 @@ defmodule Goodmao2.Logs.LogEntry do
     {clean, errors} =
       Enum.reduce(numbers, {clean, errors}, fn key, {acc, errs} ->
         case coerce_number(data[key]) do
-          :blank -> {acc, errs}
-          {:ok, num} -> {Map.put(acc, key, num), errs}
-          :error -> {acc, [{key, "must be a number"} | errs]}
+          :blank ->
+            {acc, errs}
+
+          {:ok, num} when num < @number_range.first or num > @number_range.last ->
+            {acc, [{key, "is out of range"} | errs]}
+
+          {:ok, num} ->
+            {Map.put(acc, key, num), errs}
+
+          :error ->
+            {acc, [{key, "must be a number"} | errs]}
         end
       end)
 

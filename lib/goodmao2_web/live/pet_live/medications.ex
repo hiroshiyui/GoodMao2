@@ -74,6 +74,16 @@ defmodule Goodmao2Web.PetLive.Medications do
           {:error, %Ecto.Changeset{} = changeset} ->
             {:noreply, assign(socket, :error, changeset_error_message(changeset))}
 
+          {:error, :schedule_limit} ->
+            {:noreply,
+             assign(
+               socket,
+               :error,
+               gettext("This pet already has the maximum of %{max} medication schedules.",
+                 max: Medications.max_schedules()
+               )
+             )}
+
           {:error, :unauthorized} ->
             {:noreply,
              put_flash(socket, :error, gettext("You are not allowed to manage medications here."))}
