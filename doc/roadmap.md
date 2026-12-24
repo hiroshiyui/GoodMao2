@@ -11,7 +11,7 @@ file tracks what's done, what's open, and what was ruled out. Implementation det
 entries here stay short.
 
 **Where things stand:** [v1.0.0](#milestone-v100) shipped on 2026-07-23 and is live at
-[goodmao.tw](https://goodmao.tw). The latest release is **v1.7.7** (2026-12-20), and main carries
+[goodmao.tw](https://goodmao.tw). The latest release is **v1.7.8** (2026-12-25), and main carries
 nothing unreleased. The
 [releases since v1.0.0](#releases-since-v100) were mostly hardening: project-wide reviews, a
 security audit, browser-driven tests, a runtime upgrade, the Baudrate comparison, and a run of
@@ -212,6 +212,7 @@ The [changelog](../CHANGELOG.md) has the detail.
 | 1.7.5 | 12-14 | Advisory patches found by `hex.audit` only: Mint 1.12.0 (CRITICAL — its default `partial_chain` skipped the hostname check, which the Web Push client used), LiveView 1.2.16 (`dynamic_tag/1` XSS), hpax 1.1.1, Decimal 3.2.1, yaml_elixir 2.13.1 (dev/test), Phoenix 1.8.18. Erlang/OTP 29.2, Bandit 1.16.0. |
 | 1.7.6 | 12-14 | The Web Push client states its whole TLS rule (OTP's `partial_chain`, the HTTPS hostname match) rather than inherit Mint's, with TLS tests against a real server; Mint a direct dependency at `~> 1.12`. |
 | 1.7.7 | 12-20 | Advisory patches found by `hex.audit` only: Postgrex 0.23.1 (retired 0.23.0; SCRAM server signature skipped under required channel binding, which production does not use), LiveView 1.2.18 (HIGH upload-registration exhaustion, `on_mount` skipped with swapped tokens). Phoenix 1.8.19, Mint 1.12.1, Oban 2.24.3, Sobelow 0.20.0. |
+| 1.7.8 | 12-25 | Security audit: one schedule with thousands of dose times could stop every pet's reminders, and one oversized number could make a pet's page unopenable; both bounded. Production listens on loopback only. Plug 1.21.0 and hackney 4.15.0 (test only) advisories cleared. Log-entry field errors translated; new outlined paw logo. Erlang/OTP 29.2.1, Rust 1.101.0. |
 
 > **What the reviews taught, as classes of bug.** These come from the 2026-08-03 review (1.2.1),
 > the 2026-09-18 audit (1.3.0), the 2026-09-28 Baudrate comparison and the 2026-11-03 review.
