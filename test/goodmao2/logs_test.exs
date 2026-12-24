@@ -787,8 +787,8 @@ defmodule Goodmao2.LogsTest do
         assert {:error, %Ecto.Changeset{errors: errors}} =
                  Goodmao2.Logs.create_entry(owner, pet, attrs)
 
-        assert {message, _} = errors[:data]
-        assert message == "#{field} is out of range"
+        assert {"is out of range", opts} = errors[:data]
+        assert opts[:field] == field
       end
     end
 

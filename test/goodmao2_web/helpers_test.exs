@@ -159,4 +159,37 @@ defmodule Goodmao2Web.HelpersTest do
       assert message_push_payload(nil, 8).tag == "message:8"
     end
   end
+
+  describe "log entry field errors" do
+    alias Goodmao2.Logs.LogEntry
+
+    test "every field of every type has a label" do
+      for type <- LogEntry.types(), {kind, fields} <- LogEntry.spec(type) do
+        names = if kind == :enums, do: Map.keys(fields), else: fields
+
+        for name <- names do
+          assert Goodmao2Web.Helpers.log_field_label(name) not in [nil, ""]
+        end
+      end
+    end
+
+    test "are localized, field name included" do
+      changeset =
+        LogEntry.changeset(%LogEntry{}, %{
+          "pet_id" => 1,
+          "type" => "weight",
+          "data" => %{"weight_grams" => "-1"}
+        })
+
+      for {locale, message} <- [
+            {"en", "Weight is out of range"},
+            {"zh_TW", "體重 超出允許範圍"},
+            {"ja_JP", "体重 許容範囲外です"}
+          ] do
+        Gettext.with_locale(Goodmao2Web.Gettext, locale, fn ->
+          assert Goodmao2Web.Helpers.changeset_error_message(changeset) == message
+        end)
+      end
+    end
+  end
 end

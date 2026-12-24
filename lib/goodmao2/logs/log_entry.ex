@@ -201,7 +201,9 @@ defmodule Goodmao2.Logs.LogEntry do
         changeset = put_change(changeset, :data, clean)
 
         Enum.reduce(errors, changeset, fn {key, msg}, cs ->
-          add_error(cs, :data, "#{key} #{msg}")
+          # The field travels as metadata, so the message stays a fixed, translatable msgid
+          # (`errors.pot`); the web layer labels it (`Helpers.changeset_error_message/1`).
+          add_error(cs, :data, msg, field: key)
         end)
     end
   end
@@ -268,7 +270,12 @@ defmodule Goodmao2.Logs.LogEntry do
 
     errors =
       Enum.reduce(required, errors, fn key, errs ->
-        if Map.get(clean, key) in [nil, ""], do: [{key, "is required"} | errs], else: errs
+        # A value refused above was given, so it is not also missing.
+        refused? = List.keymember?(errs, key, 0)
+
+        if Map.get(clean, key) in [nil, ""] and not refused?,
+          do: [{key, "is required"} | errs],
+          else: errs
       end)
 
     {clean, errors}

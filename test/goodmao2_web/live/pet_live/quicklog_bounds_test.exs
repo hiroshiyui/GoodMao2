@@ -33,7 +33,7 @@ defmodule Goodmao2Web.PetLive.QuicklogBoundsTest do
 
     html = render_click(lv, "quicktap", %{"type" => "weight", "weight" => "1e308"})
 
-    assert html =~ "weight_grams is out of range"
+    assert html =~ "Weight is out of range"
     assert Goodmao2.Repo.aggregate(Goodmao2.Logs.LogEntry, :count) == 0
   end
 end

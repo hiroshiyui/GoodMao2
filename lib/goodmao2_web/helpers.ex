@@ -520,12 +520,43 @@ defmodule Goodmao2Web.Helpers do
     # "should be at most %{count} character(s)" — and dropping the translation call itself
     # left every locale reading it in English.
     changeset
-    |> Ecto.Changeset.traverse_errors(&Goodmao2Web.CoreComponents.translate_error/1)
-    |> Enum.flat_map(fn {field, msgs} ->
-      Enum.map(msgs, &"#{field_label(field)} #{&1}")
+    |> Ecto.Changeset.traverse_errors(fn {_msg, opts} = error ->
+      {opts[:field], Goodmao2Web.CoreComponents.translate_error(error)}
+    end)
+    |> Enum.flat_map(fn {field, errors} ->
+      Enum.map(errors, fn
+        {nil, msg} -> "#{field_label(field)} #{msg}"
+        {data_field, msg} -> "#{log_field_label(data_field)} #{msg}"
+      end)
     end)
     |> Enum.join("; ")
   end
+
+  @doc """
+  The localized label of a log entry's `data` field, as on its form control (`LogFields`).
+
+  Covers every field in `LogEntry`'s per-type specs; there is no fallback, so a new field
+  without a label fails `helpers_test.exs` rather than showing its raw name.
+  """
+  def log_field_label("amount"), do: gettext("Amount")
+  def log_field_label("food_type"), do: gettext("Food")
+  def log_field_label("portion_grams"), do: gettext("Portion (g)")
+  def log_field_label("volume_ml"), do: gettext("Volume (ml)")
+  def log_field_label("kind"), do: gettext("Kind")
+  def log_field_label("consistency"), do: gettext("Consistency")
+  def log_field_label("has_blood"), do: gettext("Blood present")
+  def log_field_label("straining"), do: gettext("Straining")
+  def log_field_label("count"), do: gettext("Episodes")
+  def log_field_label("contents"), do: gettext("Contents")
+  def log_field_label("weight_grams"), do: gettext("Weight")
+  def log_field_label("level"), do: gettext("Energy level")
+  def log_field_label("mood"), do: gettext("Mood")
+  def log_field_label("medication_name"), do: gettext("Medication")
+  def log_field_label("dose"), do: gettext("Dose")
+  def log_field_label("symptom"), do: gettext("Symptom")
+  def log_field_label("severity"), do: gettext("Severity")
+  def log_field_label("assessment"), do: gettext("Assessment")
+  def log_field_label("recommendation"), do: gettext("Recommendation")
 
   # Field names are schema identifiers, not copy: `:weight_grams` reads as "Weight grams"
   # rather than the raw atom. They stay in source form deliberately — a per-field

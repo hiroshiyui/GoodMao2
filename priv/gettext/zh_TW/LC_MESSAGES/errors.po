@@ -149,3 +149,13 @@ msgstr "必須等於或晚於開始日期"
 ## From Goodmao2.Messaging.Conversation (canonical pair invariant)
 msgid "must be an ordered, distinct pair"
 msgstr "必須是有序且相異的配對"
+
+## From Goodmao2.Logs.LogEntry (payload fields; shown after the field's label)
+msgid "is out of range"
+msgstr "超出允許範圍"
+
+msgid "must be a number"
+msgstr "必須是數字"
+
+msgid "is required"
+msgstr "為必填"

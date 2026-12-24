@@ -30,10 +30,19 @@ skill).
 
 ### Changed
 
+- **New paw logo with a white outline**, the same mark in the header, the landing page, the
+  favicon and the home-screen icons. It is drawn as paths (from Noto Emoji, Apache-2.0), so it no
+  longer depends on each device's emoji font.
 - **Erlang/OTP 29.2.1** (bug fixes in erts, kernel and ssl). Provision it on the server before
   deploying: the deploy preflight refuses a runtime the server lacks.
 - **Rust 1.101.0** for the NIF crate, and its `libc` 0.2.192.
 - Swoosh 1.32.0; Tesla 1.23.0 and HTTPoison 3.0.1 (neither is in the production build).
+
+### Fixed
+
+- Errors about a log entry's own fields are translated and use the form's label. They showed the
+  raw field name in English in every language ("Data weight_grams is required").
+- The medication form's error is announced to screen readers like the other forms' (`role="alert"`).
 
 ## [1.7.7] - 2026-12-20
 

@@ -109,6 +109,7 @@ msgid "All types"
 msgstr "すべての種類"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Amount"
 msgstr "量"
@@ -159,6 +160,7 @@ msgid "Birth date"
 msgstr "誕生日"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Blood present"
 msgstr "血あり"
@@ -192,11 +194,13 @@ msgid "Coat colour"
 msgstr "毛色"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Consistency"
 msgstr "硬さ"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Contents"
 msgstr "内容物"
@@ -232,6 +236,7 @@ msgid "Dog"
 msgstr "犬"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #: lib/goodmao2_web/live/pet_live/medications.ex
 #, elixir-autogen, elixir-format
 msgid "Dose"
@@ -278,6 +283,7 @@ msgid "Energy %{level}/5"
 msgstr "元気 %{level}/5"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Energy level"
 msgstr "元気の度合い"
@@ -288,6 +294,7 @@ msgid "Entry removed."
 msgstr "記録を削除しました。"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Episodes"
 msgstr "回数"
@@ -365,6 +372,7 @@ msgid "Invite someone"
 msgstr "誰かを招待"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr "種類"
@@ -432,6 +440,7 @@ msgid "Medication"
 msgstr "投薬"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Mood"
 msgstr "機嫌"
@@ -552,6 +561,7 @@ msgid "Pet not found."
 msgstr "ペットが見つかりません。"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Portion (g)"
 msgstr "分量（g）"
@@ -660,6 +670,7 @@ msgid "Saving…"
 msgstr "保存中…"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr "重症度"
@@ -766,6 +777,7 @@ msgid "Visibility"
 msgstr "公開範囲"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Volume (ml)"
 msgstr "量（ml）"
@@ -1531,6 +1543,7 @@ msgid "%{type} entry"
 msgstr "%{type}の記録"
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Assessment"
 msgstr "所見"
@@ -1586,6 +1599,7 @@ msgid "Previous value:"
 msgstr "以前の内容："
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Recommendation"
 msgstr "推奨"

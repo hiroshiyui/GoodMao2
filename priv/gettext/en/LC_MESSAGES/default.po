@@ -110,6 +110,7 @@ msgid "All types"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Amount"
 msgstr ""
@@ -160,6 +161,7 @@ msgid "Birth date"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Blood present"
 msgstr ""
@@ -193,11 +195,13 @@ msgid "Coat colour"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Consistency"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Contents"
 msgstr ""
@@ -233,6 +237,7 @@ msgid "Dog"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #: lib/goodmao2_web/live/pet_live/medications.ex
 #, elixir-autogen, elixir-format
 msgid "Dose"
@@ -279,6 +284,7 @@ msgid "Energy %{level}/5"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Energy level"
 msgstr ""
@@ -289,6 +295,7 @@ msgid "Entry removed."
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Episodes"
 msgstr ""
@@ -366,6 +373,7 @@ msgid "Invite someone"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr ""
@@ -433,6 +441,7 @@ msgid "Medication"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Mood"
 msgstr ""
@@ -553,6 +562,7 @@ msgid "Pet not found."
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Portion (g)"
 msgstr ""
@@ -661,6 +671,7 @@ msgid "Saving…"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr ""
@@ -767,6 +778,7 @@ msgid "Visibility"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Volume (ml)"
 msgstr ""
@@ -1533,6 +1545,7 @@ msgid "%{type} entry"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Assessment"
 msgstr ""
@@ -1588,6 +1601,7 @@ msgid "Previous value:"
 msgstr ""
 
 #: lib/goodmao2_web/components/log_fields.ex
+#: lib/goodmao2_web/helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Recommendation"
 msgstr ""

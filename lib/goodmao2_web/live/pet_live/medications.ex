@@ -216,7 +216,7 @@ defmodule Goodmao2Web.PetLive.Medications do
           </h1>
         </div>
 
-        <p :if={@error} id="medications-error" class="text-error mt-2 text-sm" aria-live="polite">
+        <p :if={@error} id="medications-error" role="alert" class="text-error mt-2 text-sm">
           {@error}
         </p>
 
