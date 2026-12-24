@@ -172,7 +172,9 @@ each described below; the web layer is thin LiveViews that call them.
   **dose** slots + reminders ([ADR-0019](doc/adr/0019-medication-schedules-and-reminders.md)).
   Each schedule stores its own IANA `timezone`; `materialize_doses/1` pre-creates one durable
   `medication_doses` row per upcoming slot (wall-clock → UTC, idempotent via a unique
-  `(schedule_id, due_at)` index). Marking a dose given is an **atomic `pending → given` claim**
+  `(schedule_id, due_at)` index). A schedule holds at most 24 dose times a day and a pet at most
+  50 live schedules (`max_schedules/0`); the sweep logs and skips a schedule that raises, since
+  the reminders for every pet run after it in the same job. Marking a dose given is an **atomic `pending → given` claim**
   (TOCTOU-safe; second caller → `{:error, :already_recorded}`) that reuses the `medication`
   `log_entry` via `Logs.create_entry` — one timeline, no parallel history. Create/edit a schedule
   and give/skip a dose need **`:write`**; delete needs **`:manage`**. `Medications.ReminderWorker`

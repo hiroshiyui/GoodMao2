@@ -55,6 +55,11 @@ notification from an Oban cron, computed in each schedule's own timezone.**
   co-caretaker, vet — the people who administer meds); **deleting** a schedule needs `:manage`
   (owner). Deleting soft-deletes and cancels future pending doses.
 
+- **One schedule cannot stop the others' reminders.** Every schedule on the site is swept by one
+  job, ahead of the reminders. A schedule holds at most 24 dose times a day and a pet at most 50
+  live schedules, and the sweep logs and skips a schedule that raises
+  (`medications.materialize_failed`) instead of failing the job.
+
 - **Hidden history hides medications too** ([ADR-0003](0003-pet-lifecycle.md), decided
   2026-09-18). Schedules and the given/skipped record are part of a pet's history, so while
   `history_hidden` is set every read is empty, every write is refused (for every role, as for

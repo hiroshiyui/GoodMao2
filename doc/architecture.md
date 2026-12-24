@@ -163,8 +163,9 @@ The `data` payload per `type` (validated in `LogEntry.changeset/2`):
 
 The `(1–5)` scales above are the **product** range, not an enforced one: `LogEntry.changeset/2`
 validates each payload field's *type* (enum membership, number, boolean, string) and presence,
-but no minimum or maximum. A `level` of `99` or a negative `weight_grams` is currently accepted
-— tracked as hardening, not claimed as done. See [`glossary.md`](glossary.md) for the domain terms.
+plus one range shared by every numeric field, 0–1,000,000. That range is a safety bound (a number
+too large for a float would crash every page that renders it), not a clinical one: a `level` of
+`99` is still accepted — tracked as hardening, not claimed as done. See [`glossary.md`](glossary.md) for the domain terms.
 
 An entry also carries a denormalized `edit_count` (0–9). Each **real** edit refuses to
 exceed nine (`{:error, :edit_limit}`), snapshots the entry's prior state, and increments the
