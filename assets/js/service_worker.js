@@ -27,8 +27,8 @@ self.addEventListener("push", (event) => {
     tag: data.tag || data.type || "default",
     renotify: true,
   }
-  // Only set an icon/badge when the payload carries one — GoodMao's favicon is an inline
-  // SVG data URI with no served file, so there is no default path to point at.
+  // Only set an icon/badge when the payload carries one — no default is set, and
+  // GoodMao's favicon is an SVG, which notification icons do not reliably support.
   if (data.icon) {
     options.icon = data.icon
     options.badge = data.icon

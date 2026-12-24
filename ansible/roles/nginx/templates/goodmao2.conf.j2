@@ -152,7 +152,7 @@ server {
     # answers its own 404 for a path this matches but `root` lacks, before
     # Phoenix ever sees the request. Anything the application generates belongs
     # in `location /`. test/goodmao2/nginx_static_paths_test.exs holds both
-    # directions (the SVG favicon is inline in the layout, not a file).
+    # directions (the SVG favicon is images/logo.svg, covered by `images`).
     location ~ ^/(fonts|images|favicon[^/]*\.ico|robots[^/]*\.txt|service_worker[^/]*\.js|manifest[^/]*\.json|offline[^/]*\.html) {
         root {{ static_path }};
         add_header Cache-Control "public, max-age=3600";

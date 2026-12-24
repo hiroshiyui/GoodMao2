@@ -67,7 +67,7 @@ defmodule Goodmao2Web.Layouts do
             id="site-brand"
             class="flex w-fit items-center gap-2 text-lg font-semibold"
           >
-            <span aria-hidden="true">🐾</span>
+            <img class="gm-logo" src={~p"/images/logo.svg"} alt="" />
             <span class="gm-brand">{brand_name()}</span>
           </.link>
         </div>
@@ -126,7 +126,7 @@ defmodule Goodmao2Web.Layouts do
       <footer id="site-footer" class="border-t border-base-200 px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto flex max-w-4xl flex-col items-center gap-2 text-center text-sm text-base-content/70">
           <p>
-            <span aria-hidden="true">🐾</span>
+            <img class="gm-logo" src={~p"/images/logo.svg"} alt="" />
             {gettext("GoodMao — a shareable health timeline for the pets you love.")}
           </p>
           <p id="site-copyright">

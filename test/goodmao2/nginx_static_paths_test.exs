@@ -11,8 +11,8 @@ defmodule Goodmao2.NginxStaticPathsTest do
   Both directions are held here:
 
   - every alternative in the regex names a path that `static_paths/0` ships in `priv/static`
-    (the template named a `favicon.svg` that never existed — the SVG favicon is an inline
-    `data:` URL in the root layout);
+    (the template named a `favicon.svg` that never existed — the SVG favicon is
+    `images/logo.svg`, served by the `images` alternative);
   - every root entry of `static_paths/0` is served by nginx — by that regex, or by the
     `location /assets/` block for the fingerprinted bundle — so a new root file is not
     silently proxied through the BEAM (CLAUDE.md: add it to *both*).

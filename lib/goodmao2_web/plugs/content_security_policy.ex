@@ -16,7 +16,8 @@ defmodule Goodmao2Web.Plugs.ContentSecurityPolicy do
       same-origin (CSP treats `'self'` as matching same-origin `ws`/`wss`); also covers
       the same-origin push-subscription `fetch`.
     * `worker-src 'self'` — the Web Push service worker is same-origin (ADR-0011 Stage 2).
-    * `img-src 'self' data:` — same-origin images plus the inline SVG favicon.
+    * `img-src 'self' data:` — same-origin images (the SVG favicon included) plus the
+      inline `data:` SVG of the two-factor setup QR code.
 
   The nonce is exposed as `conn.assigns.csp_nonce` so the root layout can stamp it
   onto the inline script (`nonce={assigns[:csp_nonce]}`); it is regenerated per

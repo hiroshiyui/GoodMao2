@@ -178,3 +178,8 @@ GoodMao as a network service, you must offer its users the corresponding source.
 - **Roboto Slab** (`priv/static/fonts/`) — © Google, licensed under the
   [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Its terms apply
   to the font files independently of the project's AGPL license.
+- **Paw-print logo** (`priv/static/images/logo.svg`, `priv/static/favicon.ico`,
+  `priv/static/images/icons/`) — adapted from
+  [Noto Emoji](https://github.com/googlefonts/noto-emoji) (U+1F43E), © Google, licensed
+  under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Modified: the
+  shapes are merged into one path with a white outline.

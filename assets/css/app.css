@@ -167,6 +167,15 @@
   letter-spacing: 0.04em;
 }
 
+/* The paw mark (images/logo.svg, also the favicon; its white outline is in the file).
+   Sized in `em` so it follows the surrounding text like the wordmark beside it. */
+.gm-logo {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+}
+
 /* GoodMao "Pastel / Macaron" surface tints — light, natural fills meant to CARRY
    dark text (alerts, badges, decorative sections), not to be used as text on a
    light surface (they would fail contrast). Exposed as CSS custom properties so
