@@ -1,0 +1,38 @@
+# {{ ansible_managed }}
+# GoodMao2 nightly backup (ADR-0022). Runs from goodmao2-backup.timer; run it
+# by hand with `systemctl start goodmao2-backup` and read the result with
+# `journalctl -u goodmao2-backup`.
+
+[Unit]
+Description=GoodMao2 nightly backup
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User={{ goodmao_user }}
+UMask=0027
+WorkingDirectory={{ deploy_path }}/current
+EnvironmentFile={{ deploy_path }}/env/goodmao2.env
+ExecStart={{ deploy_path }}/current/bin/goodmao2 eval 'Goodmao2.Release.snapshot_backup("{{ backup_path }}/daily", keep: {{ backup_keep_daily }})'
+SyslogIdentifier=goodmao2-backup
+TimeoutStartSec=2h
+
+# Stay out of the site's way on a small server: lowest CPU and I/O priority,
+# at most half a CPU, and a memory ceiling (the BEAM plus pg_dump need far less).
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryHigh=384M
+MemoryMax=768M
+
+# Read what it backs up; write only the backups.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ backup_path }}
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true

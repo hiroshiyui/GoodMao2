@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Schedules goodmao2-backup.service (ADR-0022). `systemctl list-timers
+# goodmao2-backup.timer` shows the last and next run.
+
+[Unit]
+Description=Nightly GoodMao2 backup
+
+[Timer]
+OnCalendar={{ backup_schedule }}
+RandomizedDelaySec=15min
+# Run after boot if the server was down at the scheduled time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -48,6 +48,13 @@ jobs:
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
+      # The backup tests (ADR-0022) run pg_dump, which refuses a server newer than itself. The
+      # runner ships client 16; this must be at least the service image's major.
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+
       # Pin Erlang/Elixir to the versions in .tool-versions.
       - name: Set up Elixir
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1

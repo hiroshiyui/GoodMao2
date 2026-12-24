@@ -25,6 +25,19 @@ media_path: "{{ deploy_path }}/shared/media"
 git_repo: "https://github.com/hiroshiyui/GoodMao2.git"
 keep_releases: 5
 
+# Backups (roles/backup, ADR-0022)
+backup_path: /var/backups/goodmao2
+backup_group: goodmao2-backup
+# Complete nightly backups to keep; older ones go only after a new one succeeds.
+backup_keep_daily: 7
+# Database dumps taken before migrations to keep.
+backup_keep_predeploy: 3
+# systemd OnCalendar: a quiet hour, and clear of the co-hosted Baudrate's backup at 04:30.
+backup_schedule: "*-*-* 04:00:00 Asia/Taipei"
+# Public key of the machine that pulls off-host copies. Empty: no pull access.
+backup_pull_public_key: ""
+backup_pull_user: goodmao2-pull
+
 # asdf version manager
 asdf_version: "0.16.7"
 

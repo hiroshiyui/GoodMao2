@@ -64,14 +64,14 @@ A one-time, ordered checklist for the **first** deploy. Each step links to its d
 
 **Before onboarding real users — data safety:**
 
-- [x] **(you) Backups** — enable the hosting provider's automatic whole-server backups. One
-      snapshot covers Postgres *and* `MEDIA_STORAGE_DIR` (`/opt/goodmao2/shared/media/`, the
-      only copy of purified LifeLog media) without the two drifting apart. The Ansible roles
-      provision Postgres but deliberately set up **no** application-level backup of their own —
-      see [Backups](#backups) for what that choice implies on restore.
+- [x] **(you) Provider backups** — enable the hosting provider's automatic whole-server
+      backups: the way to rebuild the whole host.
+- [ ] **(you) Off-host copies** — the server backs itself up nightly (the `backup` role), but
+      those copies are lost with the server. Set up the pull on another machine:
+      [Off-host copies](#off-host-copies).
 - [ ] **(you) Back up the GPG key offline** — the key that decrypts
       `ansible/inventory/group_vars/all.sops.yml` is the single point of failure for every
-      deployment secret, and it is the one thing a server snapshot does not protect.
+      deployment secret, and it is the one thing no backup protects.
 - [ ] **Confirm your rollback path** — migrations are **not** auto-rolled-back (see [Rollback](#rollback)),
       so a restorable DB backup is your real safety net for a bad migration.
 
@@ -502,30 +502,111 @@ the new glibc/OpenSSL before the next deploy — see
 
 ## Backups
 
-**Backups are the hosting provider's job** (Vultr automatic backups, enabled on the instance
-since 2026-07-23). There is deliberately no application-level backup automation: whole-server
-snapshots already cover both things that matter and cannot drift apart — the Postgres data
-directory and the `MEDIA_STORAGE_DIR` tree, which a `pg_dump` alone would miss.
+Two independent layers ([ADR-0022](adr/0022-backups-are-complete-folders.md)):
 
-What that choice implies, so a restore holds no surprises:
+- **The app's own backups**, nightly and before each deploy's migrations, with copies pulled to
+  another machine. Use these to undo a migration or bring back data.
+- **The provider's whole-server snapshots** (Vultr, enabled since 2026-07-23). Use these to
+  rebuild the host. Restoring one takes Baudrate back a day too. They are crash-consistent, so
+  PostgreSQL replays its WAL on boot; recovery lines in the log are expected.
 
-- **Snapshots are crash-consistent, not clean.** One taken mid-write looks to Postgres like a
-  power cut; it replays WAL on boot and comes up healthy. Recovery lines in the log after a
-  restore are expected, not a fault.
-- **The unit of recovery is the whole server, and the RPO is a day.** There is no
-  point-in-time recovery, so a restore reverts everyone's data to the snapshot — it cannot
-  retrieve one pet's timeline. Most of that need is met in the schema instead: log entries are
-  soft-deleted (`deleted_at`, [ADR-0008](adr/0008-soft-delete.md)), edits snapshot the prior
-  state into `log_entry_revisions`, and end-of-care preserves the pet and its history rather
-  than deleting it.
-- **`SECRET_KEY_BASE` must be restored with the data.** 2FA TOTP secrets
-  (`Accounts.TotpVault`) and the Web Push VAPID private key (`WebPush.VapidVault`) are
-  AES-256-GCM encrypted with a key derived from it. Restoring the database under a *different*
-  secret leaves those rows undecryptable: no user can complete a TOTP challenge, and push
-  dispatch fails. The value lives in `ansible/inventory/group_vars/all.sops.yml`, which is
-  committed encrypted — so it survives with the repo, **provided the GPG key that decrypts it
-  does**. That key is the one thing no server snapshot protects; keep an offline copy.
-- **Verify by restoring, once, while nothing is on fire.** Bring a snapshot up on a throwaway
-  instance and confirm the app boots, `/health` returns 200, an existing user can pass a TOTP
-  challenge (which proves the secret matches), and a `life` log's photo still loads (which
-  proves the media tree came along).
+The deploy playbook installs `goodmao2-backup.timer`, which runs at 04:00 Asia/Taipei. Each backup
+is a folder, `/var/backups/goodmao2/daily/<YYYYMMDDTHHMMSSZ>/` (UTC), and the newest seven are kept:
+
+| | |
+|---|---|
+| `db.dump` | The whole database (`pg_dump -Fc`) |
+| `media/` | Every purified photo and video, and the avatars. Not `_staging`: raw uploads still carry GPS |
+| `CHECKSUMS.sha256` | Every file above, for `sha256sum -c` |
+| `MANIFEST.json` | Version, time, counts, and the checksum list's own hash |
+
+`/var/backups/goodmao2/predeploy/<timestamp>-<tag>.dump` holds the database as it was before each
+of the last three deploys. Settings are the `backup_*` variables in
+`ansible/inventory/group_vars/all.yml`.
+
+```sh
+systemctl list-timers goodmao2-backup.timer   # last and next run
+journalctl -u goodmao2-backup -n 20           # what it wrote, or why it failed
+sudo systemctl start goodmao2-backup          # back up now (waits until done)
+```
+
+**`SECRET_KEY_BASE` is in no backup, and a restore needs the same one.** TOTP secrets, share-link
+tokens and the VAPID key are encrypted with a key derived from it; under another secret nobody
+passes a TOTP challenge. It lives in `ansible/inventory/group_vars/all.sops.yml`, so it survives
+with the repo **provided the GPG key does**. Keep an offline copy of that key.
+
+### Off-host copies
+
+Another machine pulls the backups; the server holds nothing that could reach or delete them.
+
+1. On that machine: `ssh-keygen -t ed25519 -f ~/.ssh/goodmao2-backup-pull -N ''`.
+2. Put the public key in `backup_pull_public_key` (`ansible/inventory/group_vars/production.yml`)
+   and run the deploy playbook with `--tags backup`. The key can only run a read-only rsync of the
+   backup directory.
+3. Run `scripts/pull-backups.sh` daily from a systemd **user** timer, after 04:15 Asia/Taipei:
+
+   ```ini
+   # ~/.config/systemd/user/goodmao2-backup-pull.service
+   [Unit]
+   Description=Pull GoodMao backups from the server
+   After=network-online.target
+   Wants=network-online.target
+
+   [Service]
+   Type=oneshot
+   ExecStart=%h/path/to/GoodMao2/scripts/pull-backups.sh
+   Nice=10
+   IOSchedulingClass=idle
+   ```
+
+   ```ini
+   # ~/.config/systemd/user/goodmao2-backup-pull.timer
+   [Unit]
+   Description=Daily pull of GoodMao backups
+
+   [Timer]
+   OnCalendar=*-*-* 05:00:00
+   RandomizedDelaySec=15min
+   Persistent=true
+
+   [Install]
+   WantedBy=timers.target
+   ```
+
+The script keeps 30 copies and never deletes one because the server did. Each run checks the newest
+copy, and one older one, against their checksums. It exits 1 if a check fails and 2 if the newest
+backup is over 36 hours old, so `systemctl --user --failed` shows a backup that stopped running.
+The settings are the `GOODMAO_BACKUP_*` variables at the top of the script.
+
+### Restore
+
+Stop the service first. The database is **replaced**, in one transaction; media added since the
+backup is left in place.
+
+```sh
+systemctl stop goodmao2
+cd /opt/goodmao2/current
+sudo -u goodmao sh -c 'set -a; . /opt/goodmao2/env/goodmao2.env; set +a;
+  bin/goodmao2 eval "Goodmao2.Release.restore_snapshot(\"/var/backups/goodmao2/daily/<name>\")"'
+systemctl start goodmao2
+```
+
+For only the database, such as a pre-deploy dump after a bad migration (point `current` at the
+older release too, see [Rollback](#rollback)), call `Goodmao2.Release.restore_db("….dump")`.
+
+**On a new server:** provision and deploy the release named in `MANIFEST.json`, with the same SOPS
+secrets. Copy a pulled backup to a folder the `goodmao` user can read, then restore it as above.
+
+**Rehearse it.** Restoring into a scratch database leaves production alone:
+
+```sh
+BK=$(ls -d /var/backups/goodmao2/daily/*/ | tail -1)
+(cd "$BK" && sha256sum --quiet -c CHECKSUMS.sha256)
+sudo -u postgres createdb -O goodmao -T template0 goodmao2_restore_check
+sudo -u postgres pg_restore -d goodmao2_restore_check --no-owner "$BK/db.dump"
+for t in users pets log_entries media_assets schema_migrations; do
+  echo "$t $(sudo -u postgres psql -Atd goodmao2_prod -c "select count(*) from $t")" \
+       "$(sudo -u postgres psql -Atd goodmao2_restore_check -c "select count(*) from $t")"
+done
+sudo -u postgres dropdb goodmao2_restore_check
+```

@@ -359,6 +359,12 @@ otherwise stripped by morphdom — it was collapsing the QuickLog panel mid-IME-
 `reconnect_flash.js` holds the reconnect banners behind a 2s grace period so waking a phone
 doesn't flash a connection error.
 
+**Backups** ([ADR-0022](doc/adr/0022-backups-are-complete-folders.md)): `Goodmao2.Backup.Snapshots`,
+called through `Goodmao2.Release` by a systemd timer and by the deploy before it migrates (Ansible
+role `backup`); `scripts/pull-backups.sh` makes the off-host copies. A new kind of stored file
+belongs under `MEDIA_STORAGE_DIR`, or it is not backed up; anything that must **not** be kept goes in
+`_staging`. The tests need `pg_dump` and `psql` at least as new as the server, and `rsync`.
+
 ## Non-obvious conventions
 
 - **End-of-care is a lifecycle status transition, not a deletion** — the pet record and

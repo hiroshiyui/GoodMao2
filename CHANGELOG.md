@@ -8,6 +8,15 @@ skill).
 
 ## [Unreleased]
 
+### Added
+
+- **Nightly backups on the server**, like Baudrate's
+  ([ADR-0022](doc/adr/0022-backups-are-complete-folders.md)). Each is a complete folder: a checked
+  database dump, every purified photo, video and avatar, and checksums. The deploy playbook
+  installs the timer and dumps the database right before migrating. `scripts/pull-backups.sh`
+  copies them to another machine and verifies them. `Goodmao2.Release` gains `snapshot_backup/2`,
+  `predeploy_dump/2`, `restore_snapshot/1` and `restore_db/1`.
+
 ### Changed
 
 - `setup-server.yml --tags rust` installs the toolchain pinned in `rust-toolchain.toml`. It only

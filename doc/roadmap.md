@@ -307,8 +307,8 @@ missed dose arrives in the same stream as everything else and learns to be ignor
 
 - [ ] **Back up the GPG key offline.** It decrypts every deployment secret, including the
       `SECRET_KEY_BASE` that 2FA secrets and the VAPID key are encrypted with. Provider
-      snapshots don't cover it ([`deployment.md`](deployment.md#backups)).
-- [ ] **Do one restore drill:** boot a snapshot on a throwaway instance, pass a TOTP
+      snapshots and the nightly backups don't cover it ([`deployment.md`](deployment.md#backups)).
+- [ ] **Do one restore drill:** restore a pulled backup on a throwaway instance, pass a TOTP
       challenge, and load a photo.
 - [ ] **Submit to the HSTS preload list** (optional, and effectively permanent for every
       `*.goodmao.tw` subdomain).

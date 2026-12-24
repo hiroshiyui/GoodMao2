@@ -114,6 +114,9 @@
             prompt: "Press Enter after you have saved the secret key base (Ctrl+C to abort)"
 
   roles:
+    # First: it creates the directory the pre-migration dump is written to.
+    - role: backup
+      tags: [backup]
     - role: deploy
       become_user: "{{ goodmao_user }}"
       tags: [deploy]

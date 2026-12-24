@@ -97,6 +97,8 @@ escalate to root.
 | Install | Copy release to `releases/<timestamp>/` |
 | Env file | Generate this server's Erlang cookie once (`env/release_cookie`, 0600) and template `goodmao2.env` (DB, secret key base, `RELEASE_COOKIE`, media dir, SES mailer, …) |
 | Systemd | Install and enable `goodmao2.service` |
+| Backup | Install the nightly backup timer and its directories (role `backup`, also `--tags backup`) — see [Backups](../doc/deployment.md#backups) |
+| Pre-migration dump | Dump the database to `/var/backups/goodmao2/predeploy/`; a failure stops the deploy |
 | Migrate | Source the env file, run `bin/migrate` from the new release |
 | Activate | Atomic symlink swap: `current` → new release |
 | Health check | Poll `/health` until 200 (up to 60 seconds) |

@@ -319,6 +319,23 @@
 # / MAILER_FROM_EMAIL. Sourcing the just-written env file guarantees the migrate
 # environment matches the running app's exactly (and keeps secrets out of argv).
 
+# Taken by the new release right before its migrations, so one that goes wrong is undone to
+# minutes ago, not to the last nightly backup (ADR-0022). A failure stops the deploy before the
+# database changes. A release older than the dump (a rollback) skips it with a message.
+- name: Dump the database before migrations
+  ansible.builtin.shell:
+    cmd: |
+      set -a && . {{ deploy_path }}/env/goodmao2.env && set +a &&
+      {{ deploy_path }}/releases/{{ release_timestamp }}/bin/goodmao2 eval '
+        if Code.ensure_loaded?(Goodmao2.Release) and
+             function_exported?(Goodmao2.Release, :predeploy_dump, 2),
+           do: Goodmao2.Release.predeploy_dump("{{ backup_path }}/predeploy",
+                 keep: {{ backup_keep_predeploy }}, label: "{{ release_tag }}"),
+           else: IO.puts("skipped: this release has no pre-deploy dump")'
+    executable: /bin/bash
+  register: deploy_predump
+  changed_when: "'database dump:' in deploy_predump.stdout"
+
 - name: Run database migrations
   ansible.builtin.shell:
     cmd: >
