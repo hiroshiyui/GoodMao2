@@ -234,6 +234,8 @@ defmodule Goodmao2.Backup.SnapshotsTest do
       Goodmao2.Release.predeploy_dump(ctx.root, label: "../x")
     end
 
+    File.mkdir_p!(Goodmao2.Media.Storage.storage_dir())
+
     assert_raise RuntimeError, ~r/restore failed: Not a complete backup/, fn ->
       Goodmao2.Release.restore_snapshot(ctx.root)
     end

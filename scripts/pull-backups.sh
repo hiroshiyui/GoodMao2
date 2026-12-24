@@ -95,7 +95,9 @@ verify_copy() { # <dir>
   fi
 
   if command -v pg_restore >/dev/null 2>&1; then
-    if ! pg_restore --list "$dir/db.dump" >/dev/null; then
+    # -h contacts nothing here: it makes Debian's wrapper use the newest client installed, not
+    # the default local cluster's, which may be too old to read the dump.
+    if ! pg_restore -h localhost --list "$dir/db.dump" >/dev/null; then
       echo "pull-backups: $dir/db.dump does not read as a dump" >&2
       return 1
     fi
