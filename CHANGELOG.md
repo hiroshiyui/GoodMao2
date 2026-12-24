@@ -8,6 +8,12 @@ skill).
 
 ## [Unreleased]
 
+## [1.7.8] - 2026-12-25
+
+Security audit release: two ways one account could take a page or the reminders down for others,
+four hardening fixes, and the advisories `mix hex.audit` reported. No migration. **Install
+Erlang/OTP 29.2.1 and Rust 1.101.0 on the server before deploying.**
+
 ### Security
 
 - **One user's medication schedule can no longer stop every pet's reminders.** A schedule took
