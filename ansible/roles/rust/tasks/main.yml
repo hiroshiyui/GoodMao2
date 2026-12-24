@@ -1,7 +1,8 @@
 ---
 # Rust toolchain for the Rustler NIF (native/goodmao2_native, ADR-0017). The
-# exact toolchain is pinned by rust-toolchain.toml and auto-installed by rustup
-# on first `mix compile`.
+# exact toolchain is pinned by rust-toolchain.toml and installed by the last task
+# here, so a failed download shows up while provisioning. If it is missing, rustup
+# still fetches it during the deploy's `mix compile`.
 - name: Check if rustup is installed
   become: true
   become_user: "{{ goodmao_user }}"
@@ -51,3 +52,19 @@
     RUSTUP_HOME: "{{ goodmao_home }}/.rustup"
   register: rustup_update
   changed_when: "'updated' in rustup_update.stdout"
+
+# `rustup update` above moves only the channels already installed, never to a new pin.
+- name: Install Rust {{ rust_toolchain_version }}
+  become: true
+  become_user: "{{ goodmao_user }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ [goodmao_home ~ '/.cargo/bin/rustup', 'toolchain', 'install', rust_toolchain_version,
+          '--profile', 'minimal', '--no-self-update']
+         + (rust_toolchain_components | map('regex_replace', '^', '--component=') | list) }}
+    chdir: "{{ goodmao_home }}"
+  environment:
+    CARGO_HOME: "{{ goodmao_home }}/.cargo"
+    RUSTUP_HOME: "{{ goodmao_home }}/.rustup"
+  register: rust_toolchain_install
+  changed_when: "' unchanged - ' not in rust_toolchain_install.stdout"

@@ -63,7 +63,7 @@ Provisions infrastructure only — does **not** deploy the application.
 | `common` | `common` | System packages incl. **ffmpeg** (runtime media purification), `goodmao` user, UFW firewall, SSH hardening, fail2ban, NTP |
 | `postgresql` | `postgresql` | PostgreSQL 17, `goodmao` role + `goodmao2_prod` database, scram-sha-256 local auth |
 | `elixir` | `elixir` | asdf + Erlang 29.2.1 + Elixir 1.20.5-otp-29 (both read from `.tool-versions`) + Hex/Rebar |
-| `rust` | `rust` | rustup (minimal profile) for the `goodmao2_native` Rustler NIF |
+| `rust` | `rust` | rustup (minimal profile) + the toolchain pinned in `rust-toolchain.toml`, for the `goodmao2_native` Rustler NIF |
 | `nginx` | `nginx` | nginx, Let's Encrypt SSL via certbot, reverse-proxy vhost keyed on `server_name` |
 
 The firewall opens only 80/443 and SSH — the app's `PORT` (5000) stays on

@@ -37,6 +37,11 @@ tool_version_pins: "{{ tool_versions.splitlines() | map('split') | select | list
 erlang_version: "{{ (tool_version_pins | selectattr(0, 'eq', 'erlang') | first)[1] }}"
 elixir_version: "{{ (tool_version_pins | selectattr(0, 'eq', 'elixir') | first)[1] }}"
 
+# The Rust toolchain for the NIF crate, read the same way from the repo's rust-toolchain.toml.
+rust_toolchain_file: "{{ lookup('ansible.builtin.file', inventory_dir ~ '/../../rust-toolchain.toml') }}"
+rust_toolchain_version: "{{ rust_toolchain_file | regex_search('(?m)^channel\\s*=\\s*\"([^\"]+)\"', '\\1') | first }}"
+rust_toolchain_components: "{{ (rust_toolchain_file | regex_search('(?m)^components\\s*=\\s*\\[([^\\]]*)\\]', '\\1') | default([''], true) | first) | regex_findall('\"([^\"]+)\"') }}"
+
 # Mailer — Amazon SES (non-secret bits; credentials live in all.sops.yml).
 # MAILER_FROM_EMAIL defaults to no-reply@<domain> unless overridden here.
 #

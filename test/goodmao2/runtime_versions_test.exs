@@ -63,6 +63,21 @@ defmodule Goodmao2.RuntimeVersionsTest do
     end
   end
 
+  test "Ansible provisions the Rust toolchain from rust-toolchain.toml" do
+    vars = read!("ansible/inventory/group_vars/all.yml")
+
+    assert vars =~ ~r/lookup\('ansible\.builtin\.file', [^)]*rust-toolchain\.toml'\)/
+
+    for var <- ~w(rust_toolchain_version rust_toolchain_components) do
+      [_, value] = Regex.run(~r/^#{var}: (.+)$/m, vars)
+
+      assert value =~ "rust_toolchain_file",
+             "#{var} must derive from rust-toolchain.toml, got #{value}"
+    end
+
+    assert read!("ansible/roles/rust/tasks/main.yml") =~ "rust_toolchain_version"
+  end
+
   test "the docs name the pinned versions", %{erlang: erlang, elixir: elixir} do
     [otp_major | _] = String.split(erlang, ".")
     elixir_minor = elixir |> String.split(".") |> Enum.take(2) |> Enum.join(".")

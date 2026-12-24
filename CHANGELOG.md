@@ -8,6 +8,11 @@ skill).
 
 ## [Unreleased]
 
+### Changed
+
+- `setup-server.yml --tags rust` installs the toolchain pinned in `rust-toolchain.toml`. It only
+  updated the channels already there, so a new pin was first downloaded in the middle of a deploy.
+
 ## [1.7.8] - 2026-12-25
 
 Security audit release: two ways one account could take a page or the reminders down for others,
