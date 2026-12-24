@@ -8,6 +8,13 @@ skill).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-25
+
+The server backs itself up. No migration. The deploy playbook now needs the `ansible.posix`
+collection (`ansible-galaxy collection install -r requirements.yml`). **Set up the off-host pull
+after deploying** ([`doc/deployment.md`](doc/deployment.md#off-host-copies)): backups on the server
+do not survive losing the server.
+
 ### Added
 
 - **Nightly backups on the server**, like Baudrate's
