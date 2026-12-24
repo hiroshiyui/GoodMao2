@@ -610,3 +610,15 @@ for t in users pets log_entries media_assets schema_migrations; do
 done
 sudo -u postgres dropdb goodmao2_restore_check
 ```
+
+**Last rehearsed: 2026-12-25** on goodmao.tw, from that day's first backup (18:59 UTC on the 24th),
+with v1.8.0's own `restore_snapshot/1` pointed at a scratch database and a temporary media
+directory. It took about 2 seconds. Every table's row count matched the live database except
+`oban_jobs` (one job more on the live side), as did the number of constraints and indexes; all 5
+media files were identical; and both stored TOTP secrets decrypted with the server's
+`SECRET_KEY_BASE`.
+
+That ran on the same host with its existing secrets. It does not prove that the server can be
+rebuilt from nothing, nor that the GPG key guarding `SECRET_KEY_BASE` exists anywhere else, and
+nobody signed in to a restored site. The roadmap's restore drill, on a throwaway instance, covers
+those.
