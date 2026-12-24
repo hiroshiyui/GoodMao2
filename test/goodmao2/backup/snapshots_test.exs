@@ -239,6 +239,29 @@ defmodule Goodmao2.Backup.SnapshotsTest do
     end
   end
 
+  # Debian's wrapper picks the client version by whether it is told a host. Told for one tool
+  # and not the other, two installed majors give a pg_restore too old for pg_dump's output.
+  test "pg_dump and pg_restore are both told the host", ctx do
+    bin = Path.join(ctx.tmp_dir, "bin")
+    log = Path.join(ctx.tmp_dir, "calls")
+
+    for tool <- ~w(pg_dump pg_restore psql) do
+      path = put(bin, tool, ~s(#!/bin/sh\necho "${0##*/} $*" >> "#{log}"\n))
+      File.chmod!(path, 0o755)
+    end
+
+    original = System.get_env("PATH")
+    System.put_env("PATH", bin <> ":" <> original)
+    on_exit(fn -> System.put_env("PATH", original) end)
+
+    {:ok, _} = Backup.dump_db(Path.join(ctx.tmp_dir, "db.dump"))
+    {:ok, _} = Backup.restore_db(Path.join(ctx.tmp_dir, "db.dump"))
+
+    calls = log |> File.read!() |> String.split("\n", trim: true) |> Enum.filter(&(&1 =~ ~r/^p/))
+    assert length(calls) == 4
+    assert Enum.all?(calls, &(&1 =~ " -h localhost -p 5432"))
+  end
+
   test "a DATABASE_URL becomes arguments, with the password kept off the command line" do
     assert {[{"PGPASSWORD", "p@ss"}], args} =
              Backup.pg_env(url: "ecto://goodmao:p%40ss@localhost/goodmao2_prod")

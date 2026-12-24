@@ -27,7 +27,16 @@ defmodule Goodmao2.Backup do
   end
 
   @doc "Checks that a dump is complete and readable by listing its table of contents."
-  def verify_dump(path), do: run("pg_restore", ["--list", "-f", "/dev/null", path], [], path)
+  def verify_dump(path), do: read_dump(["--list", "-f", "/dev/null", path], path)
+
+  # Reading a dump contacts no server, but the host is still given: Debian's wrapper runs the
+  # newest installed client when it sees one, as it does for `pg_dump` above, and otherwise the
+  # default local cluster's. With two majors installed the older one cannot read the dump.
+  defp read_dump(args, path) do
+    {_env, connection} = pg_env(Keyword.take(repo_config(), [:url, :hostname, :port]))
+    host = connection |> Enum.chunk_every(2) |> Enum.filter(&(hd(&1) in ["-h", "-p"]))
+    run("pg_restore", List.flatten(host) ++ args, [], path)
+  end
 
   @doc """
   Replaces the configured database's contents with a dump. **Stop the service first.**
@@ -46,8 +55,7 @@ defmodule Goodmao2.Backup do
            # Private before it holds anything: it is every account's data in plain SQL.
            :ok <- File.write(sql, "", [:exclusive]),
            :ok <- File.chmod(sql, 0o600),
-           flags = ["--no-owner", "--no-comments", "-f", sql, path],
-           {:ok, _} <- run("pg_restore", flags, [], path) do
+           {:ok, _} <- read_dump(["--no-owner", "--no-comments", "-f", sql, path], path) do
         {env, args} = pg_env(repo_config())
         flags = ~w(-X -q --single-transaction -v ON_ERROR_STOP=1 -c) ++ [@reset_schema, "-f", sql]
         run("psql", args ++ flags, env, path)
