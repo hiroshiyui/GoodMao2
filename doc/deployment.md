@@ -66,10 +66,11 @@ A one-time, ordered checklist for the **first** deploy. Each step links to its d
 
 - [x] **(you) Provider backups** — enable the hosting provider's automatic whole-server
       backups: the way to rebuild the whole host.
-- [ ] **(you) Off-host copies** — the server backs itself up nightly (the `backup` role), but
+- [x] **(you) Off-host copies** — the server backs itself up nightly (the `backup` role), but
       those copies are lost with the server. Set up the pull on another machine:
       [Off-host copies](#off-host-copies).
-- [ ] **(you) Back up the GPG key offline** — the key that decrypts
+- [x] **(you) Back up the GPG key offline** (done 2026-12-25; export it again after extending
+      its expiry, 2027-05-25) — the key that decrypts
       `ansible/inventory/group_vars/all.sops.yml` is the single point of failure for every
       deployment secret, and it is the one thing no backup protects.
 - [ ] **Confirm your rollback path** — migrations are **not** auto-rolled-back (see [Rollback](#rollback)),

@@ -306,7 +306,7 @@ missed dose arrives in the same stream as everything else and learns to be ignor
 
 ### 5. Operations
 
-- [ ] **Back up the GPG key offline.** It decrypts every deployment secret, including the
+- [x] **Back up the GPG key offline.** Done 2026-12-25. It decrypts every deployment secret, including the
       `SECRET_KEY_BASE` that 2FA secrets and the VAPID key are encrypted with. Provider
       snapshots and the nightly backups don't cover it ([`deployment.md`](deployment.md#backups)).
 - [ ] **Do one restore drill:** restore a pulled backup on a throwaway instance, pass a TOTP
