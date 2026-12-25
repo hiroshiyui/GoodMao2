@@ -130,6 +130,53 @@ defmodule Goodmao2.Scripts.PullBackupsTest do
     end
   end
 
+  # Whoever holds the server writes everything the script reads, the checksums included.
+  describe "a server someone took over" do
+    test "cannot replace a copy that is already here", ctx do
+      backup!(ctx, 10)
+      assert {_, 0} = pull(ctx)
+      write_file(server_path(ctx, "041000", "media/007/7"), "rewritten, and longer")
+
+      pull(ctx)
+      assert File.read!(Path.join(ctx.dest, "daily/20260916T041000Z/media/007/7")) == "image one"
+    end
+
+    test "cannot push the real copies out with made-up ones", ctx do
+      backup!(ctx, 10)
+      assert {_, 0} = pull(ctx)
+      real = Path.join(ctx.dest, "daily/20260916T041000Z")
+      backup!(ctx, 59)
+
+      for second <- 10..18 do
+        File.cp_r!(
+          server_path(ctx, "045900", ""),
+          Path.join(ctx.server, "daily/20260915T0000#{second}Z")
+        )
+      end
+
+      assert {output, 0} = pull(ctx, [{"GOODMAO_BACKUP_KEEP", "2"}])
+      assert output =~ "removing 2"
+      assert File.dir?(real)
+    end
+
+    test "cannot name a path of its own for removal, or a date to come", ctx do
+      backup!(ctx, 10)
+      victim = Path.join(ctx.dest, "victim")
+      write_file(Path.join(victim, "keep"), "mine")
+      File.mkdir_p!(Path.join(ctx.server, "daily/0\nvictim"))
+      File.ln_s!("/etc", Path.join(ctx.server, "daily/20260916T040000Z"))
+
+      assert {_, 0} = pull(ctx, [{"GOODMAO_BACKUP_KEEP", "1"}])
+      assert File.exists?(Path.join(victim, "keep"))
+      assert {:error, :enoent} = File.lstat(Path.join(ctx.dest, "daily/20260916T040000Z"))
+
+      File.mkdir_p!(Path.join(ctx.server, "daily/20990101T000000Z"))
+      assert {output, 1} = pull(ctx, [{"GOODMAO_BACKUP_KEEP", "1"}])
+      assert output =~ "dated in the future"
+      assert File.dir?(Path.join(ctx.dest, "daily/20260916T041000Z"))
+    end
+  end
+
   test "a backup still being built is neither pulled nor counted", ctx do
     backup!(ctx, 10)
     write_file(Path.join(ctx.server, "daily/.incomplete-20260916T043000Z/db.dump"), "partial")
