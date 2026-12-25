@@ -8,6 +8,28 @@ skill).
 
 ## [Unreleased]
 
+Found by checking this project for the problems Baudrate's security audit had found. One
+migration: session tokens are hashed in place and everyone stays signed in. Rolling back to
+v1.8.0 signs everyone out. Run `setup-server.yml --tags postgresql,elixir` once as well as
+deploying.
+
+### Security
+
+- **A server someone took over can no longer destroy the off-host backups.** `pull-backups.sh`
+  let it overwrite copies already pulled, push them out with made-up newer ones, and, with a
+  folder name holding a newline, delete a folder in the home directory. It now never replaces a
+  file, takes no links, reads only the names a backup has, stops at one dated in the future, and
+  removes at most two old copies a run.
+- **Deploys no longer follow a symlink the app's user could plant** in place of a backup
+  directory, which gave that user whatever it pointed at. Root owns `/var/backups/goodmao2`, and
+  the old Erlang builds are removed as the app's user.
+- **asdf is checked against a pinned SHA-256** and downloaded to the app's home. In `/tmp`, any
+  other account on the host could put its own program there first.
+- **Session tokens are stored as SHA-256 hashes**, so a leaked backup holds no open session.
+  Hashes and push keys no longer show when a record is printed.
+- The production database role can no longer create databases.
+- `mix selenium.setup` checks a download it finds as well as one it makes.
+
 ## [1.8.0] - 2026-12-25
 
 The server backs itself up. No migration. The deploy playbook now needs the `ansible.posix`

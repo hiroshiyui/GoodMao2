@@ -126,14 +126,14 @@ most of these — GoodMao2 adds only ffmpeg):
 - **nginx** with a TLS certificate (Let's Encrypt) for GoodMao2's hostname.
 
 Run `mix goodmao.doctor` (with `MIX_ENV=prod`) as a preflight — it checks the toolchain vs
-`.tool-versions`, Postgres reachability + `CREATEDB`, fetched deps, and required prod secrets.
+`.tool-versions`, Postgres reachability, fetched deps, and required prod secrets.
 
 ## Postgres — a dedicated role + database
 
 Give GoodMao2 its own role and database, isolated from Baudrate's:
 
 ```sql
-CREATE ROLE goodmao WITH LOGIN PASSWORD '<generated>' CREATEDB;
+CREATE ROLE goodmao WITH LOGIN PASSWORD '<generated>' NOCREATEDB;
 CREATE DATABASE goodmao2_prod OWNER goodmao ENCODING 'UTF8';
 ```
 
@@ -574,7 +574,10 @@ Another machine pulls the backups; the server holds nothing that could reach or 
    WantedBy=timers.target
    ```
 
-The script keeps 30 copies and never deletes one because the server did. Each run checks the newest
+The script keeps 30 copies and never deletes one because the server did. It also assumes the
+server may have been taken over: it never replaces a file it already has, takes no links, ignores
+names the backup would not make, stops at one dated in the future, and removes at most two old
+copies a run (it says so when more are due, which is normal after a pause between pulls). Each run checks the newest
 copy, and one older one, against their checksums. It exits 1 if a check fails and 2 if the newest
 backup is over 36 hours old, so `systemctl --user --failed` shows a backup that stopped running.
 The settings are the `GOODMAO_BACKUP_*` variables at the top of the script.

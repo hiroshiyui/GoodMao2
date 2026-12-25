@@ -361,7 +361,7 @@ doesn't flash a connection error.
 
 **Backups** ([ADR-0022](doc/adr/0022-backups-are-complete-folders.md)): `Goodmao2.Backup.Snapshots`,
 called through `Goodmao2.Release` by a systemd timer and by the deploy before it migrates (Ansible
-role `backup`); `scripts/pull-backups.sh` makes the off-host copies. A new kind of stored file
+role `backup`); `scripts/pull-backups.sh` makes the off-host copies and trusts nothing the server names or writes (`test/scripts/pull_backups_test.exs`). A new kind of stored file
 belongs under `MEDIA_STORAGE_DIR`, or it is not backed up; anything that must **not** be kept goes in
 `_staging`. The tests need `pg_dump` and `psql` at least as new as the server, and `rsync`.
 
@@ -451,6 +451,7 @@ gate's coverage never rots. Each is named where its rule is stated above.
 | Every route sets a `page_title`; the manifest, icons and service worker stay installable | `test/goodmao2_web/pwa_test.exs`, `page_controller_test.exs` |
 | nginx serves exactly the static paths the app exposes | `test/goodmao2/nginx_static_paths_test.exs` |
 | The app sets every security header but HSTS, once; responses outside any pipeline get `Plugs.BaselineSecurityHeaders` | `test/goodmao2_web/security_headers_test.exs` |
+| Root tasks trust no path another account can swap; downloads have checksums; the database role cannot create databases | `test/goodmao2/ansible_privilege_test.exs` |
 | No JavaScript error, unknown hook or `phx-error` on any page (browser) | `features/js_errors_test.exs` |
 | No page scrolls sideways; every menu opens inside the viewport, both themes, phone and desktop (browser) | `features/layout_test.exs` |
 | A dropped socket reconnects and resubscribes; a revoked session's page leaves at once (browser) | `features/reconnect_test.exs`, `features/session_revocation_test.exs` |

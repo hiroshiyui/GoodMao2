@@ -33,7 +33,9 @@ takes the same design rather than a second one to learn.
 6. **systemd schedules it**, as the app user, at idle priority, able to write only the backup
    directory. **The deploy dumps the database right before migrating.**
 7. **Off-host copies are pulled** by another machine, with a key that can only run a read-only
-   rsync of the backups. The server holds no credential for the copies.
+   rsync of the backups. The server holds no credential for the copies, and the pulling side
+   assumes the server may be hostile: it writes the checksums too, so they prove transport, not
+   honesty (`scripts/pull-backups.sh`).
 8. **A database restore replaces the `public` schema in one transaction**, instead of
    `pg_restore --clean`. `--clean` drops only what the dump knows, so a table a later migration
    added with a foreign key to an old one makes it fail, and undoing a migration is what the
