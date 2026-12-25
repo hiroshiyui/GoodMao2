@@ -22,7 +22,8 @@
   community.postgresql.postgresql_user:
     name: "{{ postgres_db_user }}"
     password: "{{ postgres_db_password }}"
-    role_attr_flags: CREATEDB
+    # Its one database is created below, by postgres; the app never creates another.
+    role_attr_flags: NOCREATEDB
 
 - name: Create goodmao database
   become: true

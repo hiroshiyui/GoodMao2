@@ -13,7 +13,8 @@ defmodule Mix.Tasks.Goodmao.Doctor do
 
     * Runtime versions (Erlang/OTP + Elixir) against `.tool-versions` — WARN on mismatch.
     * PostgreSQL reachability using the configured `Goodmao2.Repo` credentials — FAIL if
-      unreachable; the connecting role's `CREATEDB` privilege — WARN if absent.
+      unreachable; the connecting role's `CREATEDB` privilege — WARN if absent
+      (dev and test only; production's role does without it on purpose).
     * Dependencies fetched (`mix deps.get`) — WARN if any look missing.
     * Asset installers (tailwind + esbuild) present — WARN if missing, advising
       `mix assets.setup`.
@@ -162,7 +163,7 @@ defmodule Mix.Tasks.Goodmao.Doctor do
             reach_line = postgres_reach_line(reach)
 
             case reach do
-              :ok -> [reach_line, check_createdb()]
+              :ok -> [reach_line | if(Mix.env() == :prod, do: [], else: [check_createdb()])]
               _ -> [reach_line]
             end
           after

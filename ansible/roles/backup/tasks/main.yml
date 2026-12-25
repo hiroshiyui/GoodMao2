@@ -16,6 +16,19 @@
 
 # setgid directories keep new backups in the backup group, so a pull user in
 # that group can read them; nobody else can.
+#
+# Root owns the directory they are in, and no task follows a symlink: the
+# service user could otherwise put a link in place of `daily`, and this task
+# would hand what it points at, such as /etc, to that user.
+- name: Create the backup root
+  ansible.builtin.file:
+    path: "{{ backup_path }}"
+    state: directory
+    owner: root
+    group: "{{ backup_group }}"
+    mode: "0751"
+    follow: false
+
 - name: Create backup directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -23,8 +36,8 @@
     owner: "{{ goodmao_user }}"
     group: "{{ backup_group }}"
     mode: "2750"
+    follow: false
   loop:
-    - "{{ backup_path }}"
     - "{{ backup_path }}/daily"
     - "{{ backup_path }}/predeploy"
 

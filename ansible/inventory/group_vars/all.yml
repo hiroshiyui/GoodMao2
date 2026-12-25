@@ -40,6 +40,8 @@ backup_pull_user: goodmao2-pull
 
 # asdf version manager
 asdf_version: "0.16.7"
+# SHA-256 of asdf-v<version>-linux-amd64.tar.gz; change it together with the version.
+asdf_sha256: "6a5f56833da9e94068f3e70d5ca6ffe0a14a0887e1eac1b9b0c96f67d96242be"
 
 # Erlang/Elixir versions — read from the repo's .tool-versions, the single pin that dev
 # (asdf) and CI (setup-beam `version-file`) also use. Never hardcode them here: a second copy
