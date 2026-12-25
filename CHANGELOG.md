@@ -8,6 +8,8 @@ skill).
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-25
+
 Found by checking this project for the problems Baudrate's security audit had found. One
 migration: session tokens are hashed in place and everyone stays signed in. Rolling back to
 v1.8.0 signs everyone out. Run `setup-server.yml --tags postgresql,elixir` once as well as
