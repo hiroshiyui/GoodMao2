@@ -385,8 +385,10 @@ defmodule Goodmao2.AccountsTest do
 
     test "generates a token", %{user: user} do
       token = Accounts.generate_user_session_token(user)
-      assert user_token = Repo.get_by(UserToken, token: token)
+      assert user_token = Repo.get_by(UserToken, token: UserToken.hash_session_token(token))
       assert user_token.context == "session"
+      refute Repo.get_by(UserToken, token: token)
+      refute inspect(user_token) =~ inspect(user_token.token)
       assert user_token.authenticated_at != nil
 
       # Creating the same token for another user should fail
@@ -402,7 +404,7 @@ defmodule Goodmao2.AccountsTest do
     test "duplicates the authenticated_at of given user in new token", %{user: user} do
       user = %{user | authenticated_at: DateTime.add(DateTime.utc_now(:second), -3600)}
       token = Accounts.generate_user_session_token(user)
-      assert user_token = Repo.get_by(UserToken, token: token)
+      assert user_token = Repo.get_by(UserToken, token: UserToken.hash_session_token(token))
       assert user_token.authenticated_at == user.authenticated_at
       assert DateTime.compare(user_token.inserted_at, user.authenticated_at) == :gt
     end

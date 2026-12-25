@@ -688,7 +688,10 @@ defmodule Goodmao2.Accounts do
   Deletes the signed token with the given context.
   """
   def delete_user_session_token(token) do
-    Repo.delete_all(from(UserToken, where: [token: ^token, context: "session"]))
+    Repo.delete_all(
+      from(UserToken, where: [token: ^UserToken.hash_session_token(token), context: "session"])
+    )
+
     :ok
   end
 
@@ -773,11 +776,13 @@ defmodule Goodmao2.Accounts do
   password change, the emailed single-use tokens stay: they reach only the account's inbox.
   """
   def delete_other_session_tokens(%User{id: user_id}, keep_token) when is_binary(keep_token) do
+    keep = UserToken.hash_session_token(keep_token)
+
     Repo.transact(fn ->
       tokens =
         Repo.all(
           from t in UserToken,
-            where: t.user_id == ^user_id and t.context == "session" and t.token != ^keep_token
+            where: t.user_id == ^user_id and t.context == "session" and t.token != ^keep
         )
 
       Repo.delete_all(from(t in UserToken, where: t.id in ^Enum.map(tokens, & &1.id)))

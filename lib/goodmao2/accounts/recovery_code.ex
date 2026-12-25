@@ -15,7 +15,7 @@ defmodule Goodmao2.Accounts.RecoveryCode do
   alias Goodmao2.Accounts.User
 
   schema "recovery_codes" do
-    field :code_hash, :binary
+    field :code_hash, :binary, redact: true
     field :used_at, :utc_datetime
 
     belongs_to :user, User

@@ -19,13 +19,13 @@ defmodule Goodmao2.Notifications.PushSubscription do
   schema "push_subscriptions" do
     belongs_to :user, Goodmao2.Accounts.User
 
-    field :endpoint, :string
-    field :p256dh, :binary
-    field :auth, :binary
+    field :endpoint, :string, redact: true
+    field :p256dh, :binary, redact: true
+    field :auth, :binary, redact: true
     field :user_agent, :string
     # SHA-256 of the session token that registered this endpoint (never the token itself), so
     # revoking that session releases the subscription. Set by `Notifications`, never cast.
-    field :session_token_hash, :binary
+    field :session_token_hash, :binary, redact: true
     field :deleted_at, :utc_datetime
 
     timestamps(type: :utc_datetime)

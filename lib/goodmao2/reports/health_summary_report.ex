@@ -22,7 +22,7 @@ defmodule Goodmao2.Reports.HealthSummaryReport do
     field :period_end, :utc_datetime
     field :content, :map
 
-    field :share_token_hash, :binary
+    field :share_token_hash, :binary, redact: true
     field :share_expires_at, :utc_datetime
 
     field :deleted_at, :utc_datetime

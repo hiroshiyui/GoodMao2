@@ -3,6 +3,7 @@ defmodule Goodmao2Web.UserSessionControllerTest do
 
   import Goodmao2.AccountsFixtures
   alias Goodmao2.Accounts
+  alias Goodmao2.Accounts.UserToken
 
   setup do
     # Take the admin seat first so the fixtures below are ordinary non-admin users — an
@@ -319,7 +320,7 @@ defmodule Goodmao2Web.UserSessionControllerTest do
       for token <- [other_device, this_browser] do
         Phoenix.PubSub.subscribe(
           Goodmao2.PubSub,
-          "users_sessions:#{Base.url_encode64(token)}:revoked"
+          "users_sessions:#{Base.url_encode64(UserToken.hash_session_token(token))}:revoked"
         )
       end
 
@@ -387,7 +388,10 @@ defmodule Goodmao2Web.UserSessionControllerTest do
 
       # This browser's subscription followed it onto the re-issued token, so logging out
       # later still releases it.
-      Notifications.release_push_subscriptions([get_session(conn, :user_token)])
+      Notifications.release_push_subscriptions([
+        UserToken.hash_session_token(get_session(conn, :user_token))
+      ])
+
       assert Repo.get!(PushSubscription, here.id).deleted_at
     end
 

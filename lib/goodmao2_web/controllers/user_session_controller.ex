@@ -4,7 +4,7 @@ defmodule Goodmao2Web.UserSessionController do
   require Logger
 
   alias Goodmao2.Accounts
-  alias Goodmao2.Accounts.LoginRateLimiter
+  alias Goodmao2.Accounts.{LoginRateLimiter, UserToken}
   alias Goodmao2Web.UserAuth
 
   # `User.email_changeset/3` caps an address at 160 characters. The byte bound leaves room for
@@ -110,7 +110,7 @@ defmodule Goodmao2Web.UserSessionController do
         # too, but this response re-issues it a fresh one below, so its other tabs are still
         # signed in: sending them to the log-in page with "your session has ended" would be
         # wrong. They pick the new token up from the cookie when they next reconnect.
-        current = get_session(conn, :user_token)
+        current = conn |> get_session(:user_token) |> UserToken.hash_session_token()
         UserAuth.disconnect_sessions(Enum.reject(expired_tokens, &(&1.token == current)))
 
         # The user is already fully authenticated (they are in sudo mode and just

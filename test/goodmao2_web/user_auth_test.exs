@@ -3,7 +3,7 @@ defmodule Goodmao2Web.UserAuthTest do
 
   alias Phoenix.LiveView
   alias Goodmao2.Accounts
-  alias Goodmao2.Accounts.Scope
+  alias Goodmao2.Accounts.{Scope, UserToken}
   alias Goodmao2Web.UserAuth
 
   import Goodmao2.AccountsFixtures
@@ -24,7 +24,10 @@ defmodule Goodmao2Web.UserAuthTest do
     test "stores the user token in the session", %{conn: conn, user: user} do
       conn = UserAuth.log_in_user(conn, user)
       assert token = get_session(conn, :user_token)
-      assert get_session(conn, :live_socket_id) == "users_sessions:#{Base.url_encode64(token)}"
+
+      assert get_session(conn, :live_socket_id) ==
+               "users_sessions:#{Base.url_encode64(UserToken.hash_session_token(token))}"
+
       assert redirected_to(conn) == ~p"/"
       assert Accounts.get_user_by_session_token(token)
     end
@@ -176,7 +179,7 @@ defmodule Goodmao2Web.UserAuthTest do
       assert get_session(conn, :user_remember_me)
 
       assert get_session(conn, :live_socket_id) ==
-               "users_sessions:#{Base.url_encode64(user_token)}"
+               "users_sessions:#{Base.url_encode64(UserToken.hash_session_token(user_token))}"
     end
 
     test "does not authenticate if data is missing", %{conn: conn, user: user} do
@@ -193,7 +196,7 @@ defmodule Goodmao2Web.UserAuthTest do
       token = logged_in_conn.cookies[@remember_me_cookie]
       %{value: signed_token} = logged_in_conn.resp_cookies[@remember_me_cookie]
 
-      offset_user_token(token, -10, :day)
+      offset_user_token(UserToken.hash_session_token(token), -10, :day)
       {user, _} = Accounts.get_user_by_session_token(token)
 
       conn =
@@ -439,6 +442,19 @@ defmodule Goodmao2Web.UserAuthTest do
     end
   end
 
+  test "a cookie from before tokens were hashed gets the topic a revocation uses", ctx do
+    token = Accounts.generate_user_session_token(ctx.user)
+
+    conn =
+      ctx.conn
+      |> put_session(:user_token, token)
+      |> put_session(:live_socket_id, "users_sessions:#{Base.url_encode64(token)}")
+      |> UserAuth.fetch_current_scope_for_user([])
+
+    assert get_session(conn, :live_socket_id) ==
+             "users_sessions:#{Base.url_encode64(UserToken.hash_session_token(token))}"
+  end
+
   describe "disconnect_sessions/1" do
     test "tells each session's LiveViews first, then disconnects its socket" do
       topics = ["users_sessions:dG9rZW4x", "users_sessions:dG9rZW4y"]
@@ -469,7 +485,10 @@ defmodule Goodmao2Web.UserAuthTest do
       conn =
         conn
         |> put_session(:user_token, token)
-        |> put_session(:live_socket_id, "users_sessions:#{Base.url_encode64(token)}")
+        |> put_session(
+          :live_socket_id,
+          "users_sessions:#{Base.url_encode64(UserToken.hash_session_token(token))}"
+        )
 
       %{conn: conn, token: token}
     end
@@ -478,7 +497,7 @@ defmodule Goodmao2Web.UserAuthTest do
       {:ok, lv, _html} = live(conn, ~p"/pets")
 
       Accounts.delete_user_session_token(token)
-      UserAuth.disconnect_sessions([%{token: token}])
+      UserAuth.disconnect_sessions([%{token: UserToken.hash_session_token(token)}])
 
       flash = assert_redirect(lv, ~p"/users/log-in")
       assert flash["error"] == "Your session has ended. Please log in again."
@@ -487,7 +506,7 @@ defmodule Goodmao2Web.UserAuthTest do
     test "leaves a page whose session is still valid in place", %{conn: conn, token: token} do
       {:ok, lv, _html} = live(conn, ~p"/pets")
 
-      UserAuth.disconnect_sessions([%{token: token}])
+      UserAuth.disconnect_sessions([%{token: UserToken.hash_session_token(token)}])
 
       # Broadcasts are delivered synchronously, so the hook has run by the time this renders.
       assert render(lv) =~ "pets-heading"

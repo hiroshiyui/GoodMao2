@@ -86,6 +86,9 @@ defmodule Goodmao2Web.ConnCase do
   defp maybe_set_token_authenticated_at(_token, nil), do: nil
 
   defp maybe_set_token_authenticated_at(token, authenticated_at) do
-    Goodmao2.AccountsFixtures.override_token_authenticated_at(token, authenticated_at)
+    Goodmao2.AccountsFixtures.override_token_authenticated_at(
+      Goodmao2.Accounts.UserToken.hash_session_token(token),
+      authenticated_at
+    )
   end
 end

@@ -5,6 +5,7 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettingsTest do
   import Goodmao2.AccountsFixtures
 
   alias Goodmao2.Accounts
+  alias Goodmao2.Accounts.UserToken
 
   # Logs in a non-admin user with fresh sudo mode (so the last-factor guard, which only
   # applies to admins, doesn't interfere).
@@ -92,7 +93,7 @@ defmodule Goodmao2Web.UserLive.TwoFactorSettingsTest do
 
       Phoenix.PubSub.subscribe(
         Goodmao2.PubSub,
-        "users_sessions:#{Base.url_encode64(other_device)}:revoked"
+        "users_sessions:#{Base.url_encode64(UserToken.hash_session_token(other_device))}:revoked"
       )
 
       {:ok, lv, _html} = live(conn, ~p"/users/settings/two-factor")

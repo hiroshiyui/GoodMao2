@@ -2,9 +2,9 @@ defmodule Goodmao2.Accounts.UserToken do
   @moduledoc """
   Issued tokens: the session token, and the emailed magic-link / email-change tokens.
 
-  Emailed tokens are **hashed at rest** (SHA-256): the raw value is returned once, to be put
-  in the email body, and only its digest is stored — so a database leak yields nothing
-  usable. They are single-use (the row is deleted on redemption) and short-lived, deliberately
+  Every token is **hashed at rest** (SHA-256): the raw value is returned once, to be put in the
+  email body or the session cookie, and only its digest is stored — so a database leak or a
+  stray backup yields nothing usable. Emailed tokens are single-use (the row is deleted on redemption) and short-lived, deliberately
   so for the magic link, since whoever reads the mailbox can otherwise take the account.
 
   Each token carries a `context` that scopes what it may do; a query for one context never
@@ -26,7 +26,7 @@ defmodule Goodmao2.Accounts.UserToken do
   @session_validity_in_days 14
 
   schema "users_tokens" do
-    field :token, :binary
+    field :token, :binary, redact: true
     field :context, :string
     field :sent_to, :string
     field :authenticated_at, :utc_datetime
@@ -36,29 +36,26 @@ defmodule Goodmao2.Accounts.UserToken do
   end
 
   @doc """
-  Generates a token that will be stored in a signed place,
-  such as session or cookie. As they are signed, those
-  tokens do not need to be hashed.
+  Generates a session token: `{raw, struct}`, the raw value for the session and the
+  remember-me cookie, and a row holding only its hash (`hash_session_token/1`).
 
-  The reason why we store session tokens in the database, even
-  though Phoenix already provides a session cookie, is because
-  Phoenix's default session cookies are not persisted, they are
-  simply signed and potentially encrypted. This means they are
-  valid indefinitely, unless you change the signing/encryption
-  salt.
-
-  Therefore, storing them allows individual user
-  sessions to be expired. The token system can also be extended
-  to store additional data, such as the device used for logging in.
-  You could then use this information to display all valid sessions
-  and devices in the UI and allow users to explicitly expire any
-  session they deem invalid.
+  Sessions are rows, not just signed cookies, so that each can be ended.
   """
   def build_session_token(user) do
     token = :crypto.strong_rand_bytes(@rand_size)
     dt = user.authenticated_at || DateTime.utc_now(:second)
-    {token, %UserToken{token: token, context: "session", user_id: user.id, authenticated_at: dt}}
+
+    {token,
+     %UserToken{
+       token: hash_session_token(token),
+       context: "session",
+       user_id: user.id,
+       authenticated_at: dt
+     }}
   end
+
+  @doc "What a raw session token is stored as, and known by everywhere outside the cookie."
+  def hash_session_token(token) when is_binary(token), do: :crypto.hash(@hash_algorithm, token)
 
   @doc """
   Checks if the token is valid and returns its underlying lookup query.
@@ -70,7 +67,7 @@ defmodule Goodmao2.Accounts.UserToken do
   """
   def verify_session_token_query(token) do
     query =
-      from token in by_token_and_context_query(token, "session"),
+      from token in by_token_and_context_query(hash_session_token(token), "session"),
         join: user in assoc(token, :user),
         where: token.inserted_at > ago(@session_validity_in_days, "day"),
         select: {%{user | authenticated_at: token.authenticated_at}, token.inserted_at}

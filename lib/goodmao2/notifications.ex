@@ -400,14 +400,13 @@ defmodule Goodmao2.Notifications do
   end
 
   @doc """
-  Soft-deletes every live subscription registered through one of `session_tokens`. Called
+  Soft-deletes every live subscription registered through a session whose token hashes to one of
+  `hashes` (`UserToken.hash_session_token/1`, as the token rows hold). Called
   whenever sessions are revoked (log-out, and the revocations behind
   `Goodmao2Web.UserAuth.disconnect_sessions/1`): the endpoint belongs to the device, so leaving
   it live would keep pushing to a lost phone, or to the next person to sign in there. `:ok`.
   """
-  def release_push_subscriptions(session_tokens) when is_list(session_tokens) do
-    hashes = for token <- session_tokens, is_binary(token), do: session_token_hash(token)
-
+  def release_push_subscriptions(hashes) when is_list(hashes) do
     if hashes != [] do
       Repo.update_all(
         from(s in PushSubscription,
@@ -437,7 +436,7 @@ defmodule Goodmao2.Notifications do
     :ok
   end
 
-  defp session_token_hash(token), do: :crypto.hash(:sha256, token)
+  defp session_token_hash(token), do: Goodmao2.Accounts.UserToken.hash_session_token(token)
 
   defp soft_delete_subscription(subscription) do
     subscription

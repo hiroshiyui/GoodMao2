@@ -8,7 +8,7 @@ defmodule Goodmao2Web.UserAuth do
   require Logger
 
   alias Goodmao2.Accounts
-  alias Goodmao2.Accounts.Scope
+  alias Goodmao2.Accounts.{Scope, UserToken}
 
   # Make the remember me cookie valid for 14 days. This should match
   # the session validity setting in UserToken.
@@ -189,8 +189,14 @@ defmodule Goodmao2Web.UserAuth do
   """
   def log_out_user(conn) do
     user_token = get_session(conn, :user_token)
-    user_token && Accounts.delete_user_session_token(user_token)
-    Goodmao2.Notifications.release_push_subscriptions([user_token])
+
+    if user_token do
+      Accounts.delete_user_session_token(user_token)
+
+      Goodmao2.Notifications.release_push_subscriptions([
+        UserToken.hash_session_token(user_token)
+      ])
+    end
 
     if live_socket_id = get_session(conn, :live_socket_id) do
       revoke_live_session(live_socket_id)
@@ -212,10 +218,21 @@ defmodule Goodmao2Web.UserAuth do
          {user, token_inserted_at} <- Accounts.get_user_by_session_token(token) do
       conn
       |> assign(:current_scope, Scope.for_user(user))
+      |> refresh_live_socket_id(token)
       |> maybe_reissue_user_session_token(user, token_inserted_at)
     else
       nil -> assign(conn, :current_scope, Scope.for_user(nil))
     end
+  end
+
+  # A session cookie from before session tokens were hashed names its socket topic after the raw
+  # token, which nothing broadcasts to any more.
+  defp refresh_live_socket_id(conn, token) do
+    topic = user_session_topic(UserToken.hash_session_token(token))
+
+    if get_session(conn, :live_socket_id) in [nil, topic],
+      do: conn,
+      else: put_session(conn, :live_socket_id, topic)
   end
 
   defp ensure_user_token(conn) do
@@ -314,11 +331,11 @@ defmodule Goodmao2Web.UserAuth do
   defp put_token_in_session(conn, token) do
     conn
     |> put_session(:user_token, token)
-    |> put_session(:live_socket_id, user_session_topic(token))
+    |> put_session(:live_socket_id, user_session_topic(UserToken.hash_session_token(token)))
   end
 
   @doc """
-  Sends the open pages of the given (just-revoked) session tokens to the log-in page, then
+  Sends the open pages of the given (just-revoked) `UserToken` rows, which hold hashes, to the log-in page, then
   disconnects their sockets, and releases the Web Push subscriptions those sessions
   registered (a revoked device must stop receiving pushes too).
 
@@ -353,7 +370,8 @@ defmodule Goodmao2Web.UserAuth do
     :ok
   end
 
-  defp user_session_topic(token), do: "users_sessions:#{Base.url_encode64(token)}"
+  # Named after the hash: that is all a revocation has, and a topic is no place for a secret.
+  defp user_session_topic(token_hash), do: "users_sessions:#{Base.url_encode64(token_hash)}"
 
   # Not the `live_socket_id` topic itself: the socket process is subscribed to that one.
   defp revocation_topic(live_socket_id), do: live_socket_id <> ":revoked"
@@ -532,10 +550,10 @@ defmodule Goodmao2Web.UserAuth do
   # Leaves for the log-in page when this session is revoked (`revoke_live_session/1`). The
   # token is checked again rather than trusted from the message, so a page whose session is
   # still valid stays put and simply reconnects after the `"disconnect"`.
-  defp watch_revocation(socket, %{"live_socket_id" => live_socket_id, "user_token" => token})
-       when is_binary(live_socket_id) and is_binary(token) do
+  defp watch_revocation(socket, %{"user_token" => token}) when is_binary(token) do
     if Phoenix.LiveView.connected?(socket) do
-      Phoenix.PubSub.subscribe(Goodmao2.PubSub, revocation_topic(live_socket_id))
+      topic = user_session_topic(UserToken.hash_session_token(token))
+      Phoenix.PubSub.subscribe(Goodmao2.PubSub, revocation_topic(topic))
 
       Phoenix.LiveView.attach_hook(socket, :session_revocation, :handle_info, fn
         :session_revoked, socket -> {:halt, leave_if_revoked(socket, token)}
